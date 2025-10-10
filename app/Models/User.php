@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable // Verification par mail manquante
 {
     use HasFactory, Notifiable;
 
@@ -17,9 +17,21 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
-        'name',
+        'first_name',
+        'last_name',
+        'username',
         'email',
+        'phone',
         'password',
+        'registered_at',
+        'last_login',
+        'status',
+        'gender',
+        'avatar',
+        'banner',
+        'favorites',
+        'subscriptions',
+        'role',
     ];
 
     /**
@@ -42,6 +54,54 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'registered_at' => 'datetime',
+            'last_login' => 'datetime',
+            'favorites' => 'array',
+            'subscriptions' => 'array',
         ];
+    }
+
+
+//Les relations
+
+    public function student()
+    {
+        return $this->hasOne(Student::class);
+    }
+
+    public function teacher()
+    {
+        return $this->hasOne(Teacher::class);
+    }
+
+    /**
+     * Accessor for full name
+     */
+    public function getFullNameAttribute()
+    {
+        return ucfirst($this->first_name) . ' ' . ucfirst($this->last_name);
+    }
+
+    /**
+     * Role check helpers
+     */
+    public function isStudent(): bool
+    {
+        return $this->role === 'Student';
+    }
+
+    public function isTeacher(): bool
+    {
+        return $this->role === 'Teacher';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'Admin';
+    }
+
+    public function isModerator(): bool
+    {
+        return $this->role === 'Moderator';
     }
 }

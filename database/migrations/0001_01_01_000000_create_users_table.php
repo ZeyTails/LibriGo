@@ -13,10 +13,35 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+
+            // Identifiants
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->string('username')->unique();
             $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('phone')->nullable();
+
+            // Info supplementaires
+            $table->timestamp('registered_at')->useCurrent();
+            $table->timestamp('last_login')->nullable();
+            $table->timestamp('email_verified_at')->nullable();
+
+            // Status
+            $table->enum('status', ['online', 'offline', 'banned'])->default('offline');
+
+            // Profile
+            $table->enum('gender', ['Male', 'Female'])->nullable();
+            $table->string('avatar')->nullable();
+            $table->string('banner')->nullable();
+
+            // Données utilisateurs
+            $table->json('favorites')->nullable();
+            $table->json('subscriptions')->nullable();
+
+            // Role
+            $table->string('role')->default('Student'); // Etudiant / Prof / Moderateur / Admin
+
             $table->rememberToken();
             $table->timestamps();
         });
@@ -26,7 +51,7 @@ return new class extends Migration
             $table->string('token');
             $table->timestamp('created_at')->nullable();
         });
-
+        
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();

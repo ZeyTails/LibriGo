@@ -1,7 +1,7 @@
 # 📚 LibriGo
 
 **Librigo** est une application web de gestion et lecture de livres numériques développée avec **Laravel**.  
-Prévue pour la L3 est sert de projet tutoré et représente la matéerialisation de nos compétences acquise tout au long de notre cursus scolaire.
+Prévue pour la L3, servant de projet tutoré il représente tant bien que mal la matéerialisation de nos compétences acquise tout au long de notre cursus scolaire.
 Le projet est pensé pour offrir une expérience utilisateur fluide (style Netflix) avec :  
 - Authentification (classique et via Google)  
 - Consultation du catalogue  
