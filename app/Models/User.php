@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable // Verification par mail manquante
+class User extends Authenticatable implements MustVerifyEmail // Active la vérification par email
 {
     use HasFactory, Notifiable;
 
@@ -32,6 +32,10 @@ class User extends Authenticatable // Verification par mail manquante
         'favorites',
         'subscriptions',
         'role',
+        // OAuth
+        'provider',
+        'provider_id',
+        'email_verified_at',
     ];
 
     /**

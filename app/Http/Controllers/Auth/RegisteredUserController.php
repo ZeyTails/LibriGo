@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use App\Jobs\SendEmailVerification;
 
 class RegisteredUserController extends Controller
 {
@@ -50,6 +51,7 @@ class RegisteredUserController extends Controller
             'username'   => ['required','string','max:50','unique:users,username'],
             'email'      => ['required','string','email','max:100','unique:users,email'],
             'phone'      => ['nullable','string','max:20'],
+            'gender'     => ['nullable','in:Male,Female'],
             'password'   => ['required','confirmed', Rules\Password::defaults()],
             'role'       => ['required','in:Student,Teacher'],
 
@@ -71,6 +73,7 @@ class RegisteredUserController extends Controller
             'username'   => $validated['username'],
             'email'      => $validated['email'],
             'phone'      => $validated['phone'] ?? null,
+            'gender'     => $validated['gender'] ?? null,
             'password'   => Hash::make($validated['password']),
             'role'       => $validated['role'],
             'status'     => 'offline',
@@ -95,6 +98,8 @@ class RegisteredUserController extends Controller
         $teacher->save();
         }
         event(new Registered($user));
+        // Envoi asynchrone de l'email de confirmation de compte
+        SendEmailVerification::dispatch($user->id);
 
         Auth::login($user);
 

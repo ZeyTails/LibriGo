@@ -38,6 +38,18 @@
             <x-input-error :messages="$errors->get('phone')" class="mt-2" />
         </div>
 
+        {{-- Genre --}}
+        <div class="mt-4">
+            <x-input-label for="gender" :value="__('Genre')" />
+            <select id="gender" name="gender"
+                    class="block mt-1 w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="" {{ old('gender') ? '' : 'selected' }}>-- Sélectionner --</option>
+                <option value="Male" {{ old('gender') === 'Male' ? 'selected' : '' }}>Homme</option>
+                <option value="Female" {{ old('gender') === 'Female' ? 'selected' : '' }}>Femme</option>
+            </select>
+            <x-input-error :messages="$errors->get('gender')" class="mt-2" />
+        </div>
+
         {{-- Rôle --}}
         <div class="mt-4">
             <x-input-label for="role" :value="__('S’inscrire en tant que')" />
@@ -176,7 +188,12 @@
             </x-primary-button>
         </div>
     </form>
-
+    <a href="{{ route('google.redirect') }}"
+        class="inline-flex items-center justify-center w-full mt-3 border rounded-md px-3 py-2"
+        data-turbo="false">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="h-5 w-5" alt="">
+        <span>Se connecter avec Google</span>
+    </a>
     <script>
         document.addEventListener('alpine:init', () => {
             Alpine.data('multiSelect', ({ allOptions, name, old }) => ({
