@@ -16,6 +16,7 @@ class Teacher extends Model
         'user_id',
         'departments',     // ex: ITER, GMPE
         'specializations', // ex: Fondamentaux d'analyse
+        'matricule',
     ];
 
     protected $casts =[

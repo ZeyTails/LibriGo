@@ -8,17 +8,17 @@ use App\Http\Controllers\Auth\PasswordCodeController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('register');
+    // Redirige l'ancien /register vers le flux Étudiant
+    Route::get('register', function () {
+        return redirect()->route('register.etudiant');
+    })->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
-
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
+    // Page de login personnalisée (Livewire)
+    Route::get('login', \App\Livewire\Auth\Login::class)
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
@@ -29,17 +29,32 @@ Route::middleware('guest')->group(function () {
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
 
+    // Renvoyer le code (AJAX JSON)
+    Route::post('password/code/resend', [PasswordResetLinkController::class, 'resend'])
+        ->middleware('throttle:3,1')
+        ->name('password.code.resend');
+
     // Vérification par code à 6 chiffres
     Route::get('password/code', [PasswordCodeController::class, 'show'])
         ->name('password.code');
     Route::post('password/code', [PasswordCodeController::class, 'verify'])
         ->name('password.code.verify');
 
+    // Vérifier uniquement le code (AJAX JSON)
+    Route::post('password/code/check', [PasswordCodeController::class, 'check'])
+        ->middleware('throttle:6,1')
+        ->name('password.code.check');
+
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+
+    // Page de succès après réinitialisation du mot de passe
+    Route::get('reset-success', function () {
+        return view('auth.reset-success');
+    })->name('password.reset.success');
 });
 
 Route::middleware('auth')->group(function () {
@@ -64,3 +79,4 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });
+

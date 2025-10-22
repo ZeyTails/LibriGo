@@ -62,4 +62,37 @@ class PasswordResetLinkController extends Controller
         return redirect()->route('password.code', ['email' => $email])
             ->with('status', __('Un code de réinitialisation vous a été envoyé si l’adresse existe.'));
     }
+
+    /**
+     * Resend the 6-digit code (JSON response, for AJAX).
+     */
+    public function resend(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required','email'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+
+        $user = User::where('email', $email)->first();
+
+        if ($user) {
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $email],
+                [
+                    'token' => Hash::make($code),
+                    'created_at' => now(),
+                ]
+            );
+
+            Mail::to($email)->send(new PasswordResetCodeMail(
+                firstName: $user->first_name ?? $user->name ?? 'utilisateur',
+                code: $code,
+            ));
+        }
+
+        return response()->json(['ok' => true]);
+    }
 }

@@ -13,6 +13,11 @@ class GoogleController extends Controller
 {
     public function redirect()
     {
+        // Enregistre l'intention d'onboarding selon la page émettrice
+        $role = request()->string('role')->toString();
+        $role = in_array($role, ['Student','Teacher'], true) ? $role : 'Student';
+        session(['onboarding_role' => $role]);
+
         return Socialite::driver('google')
             ->scopes(['openid','profile','email'])
             ->redirect();
@@ -49,7 +54,7 @@ class GoogleController extends Controller
             return redirect()->route('dashboard');
         }
 
-        // 3) Nouveau : stocker temporairement ce que Google fournit et aller sur /onboarding
+        // 3) Nouveau : stocker temporairement ce que Google fournit et aller sur onboarding selon le rôle
         session([
             'google_user' => [
                 'id'             => $googleUser->getId(),
@@ -59,7 +64,9 @@ class GoogleController extends Controller
                 'email_verified' => $googleUser->user['email_verified'] ?? false,
             ]
         ]);
-
-        return redirect()->route('onboarding.show');
+        $role = session('onboarding_role', 'Student');
+        return $role === 'Teacher'
+            ? redirect()->route('onboarding.teacher')
+            : redirect()->route('onboarding.student');
     }
 }

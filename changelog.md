@@ -1,68 +1,66 @@
-## [0.1.2] — 2025-10-12
+## [0.1.3] - 22-10-2025
 
 ### Ajouté
 
 * **Auth**
 
-  * `OnboardingController` — gestion du **flux post-inscription**.
-  * Vue `auth/onboarding.blade.php` pour la page d’onboarding.
+  * Composant Livewire `App\\Livewire\\Auth\\RegisterProfesseur` — parcours d’inscription professeur multi‑étapes (email → identité → départements/filières → mot de passe) avec validations en direct et création du compte + profil professeur.
+  * Pages Livewire: `register-etudiant`, `register-professeur`, `login` (templates dans `resources/views/livewire/auth/*`).
 
-* **Emails**
+* **Onboarding par rôle**
 
-  * `TestMail` + template `resources/views/mail/test.blade.php` (test d’envoi).
-  * Template de vérification `resources/views/emails/verify-account.blade.php`.
-  * **Job** `SendWelcomeEmail` — envoi automatique de l’email de bienvenue après inscription.
+  * Routes dédiées: `onboarding.student` et `onboarding.teacher` (flux séparés pour Étudiant/Professeur).
 
-* **Réinitialisation par code (préparation)**
+* **Réinitialisation par code (AJAX)**
 
-  * `PasswordCodeController` — gestion du reset par code.
-  * `PasswordResetCodeMail` — email de réinitialisation avec code unique.
-  * Vues :
-
-    * `auth/reset-with-code.blade.php`
-    * `emails/password-reset-code.blade.php`
-
-* **OAuth Google (préparation)**
-
-  * `GoogleController` — mise en place du flux d’authentification Google.
-  * Migration `2025_10_11_120000_add_oauth_columns_to_users_table` — ajout des colonnes OAuth au modèle `User`.
-
-* **Outils**
-
-  * Intégration de **Mailpit** pour tester les emails en local (fichiers `mailpit/` ignorés dans Git).
+  * Endpoint `password.code.resend` — renvoi du code 6 chiffres (JSON) avec limitation de débit.
+  * Endpoint `password.code.check` — vérification du code sans réinitialiser (JSON) pour validation côté client.
+  * Route `password.reset.success` — page de succès après réinitialisation.
 
 ---
 
 ### Modifié
 
-* **Inscription**
+* **OAuth Google**
 
-  * `RegisteredUserController` — intégration du flux d’onboarding et déclenchement de l’email de bienvenue.
+  * `GoogleController` — mémorisation du rôle souhaité (Étudiant/Professeur) et redirection vers l’onboarding correspondant.
+
+* **Auth / Vues**
+
+  * `resources/views/auth/login.blade.php`, `forgot-password.blade.php`, `reset-with-code.blade.php`, `verify-email.blade.php` — améliorations UI/UX et intégrations avec les nouveaux flux.
+  * Renommage: composant `App\\Livewire\\Auth\\LoginEtudiant` → `App\\Livewire\\Auth\\Login` et vue `livewire/auth/login-etudiant.blade.php` → `livewire/auth/login.blade.php` (comportement identique, nommage plus clair).
+  * `resources/views/layouts/app.blade.php`, `layouts/guest.blade.php` — ajustements de mise en page.
 
 * **Réinitialisation**
 
-  * `PasswordResetLinkController` — préparation du flux de reset via code.
-
-* **Modèle**
-
-  * `User` — ajustements liés à l’authentification, à l’envoi d’emails et à OAuth.
-
-* **Vues Auth**
-
-  * `auth/login.blade.php`, `auth/register.blade.php`, `auth/forgot-password.blade.php` — améliorations **UI/UX** et contenus.
-
-* **Emails**
-
-  * `emails/verify-account.blade.php` — contenu enrichi et mise en forme améliorée.
+  * `PasswordCodeController` — redirection vers la page de succès + ajout d’un point de vérification AJAX.
+  * `PasswordResetLinkController` — ajout d’un point de renvoi du code (AJAX).
 
 * **Routes**
 
-  * `routes/auth.php`, `routes/web.php` — ajout des routes pour onboarding, emails et reset par code.
+  * `routes/auth.php` — la route `login` pointe désormais sur `\\App\\Livewire\\Auth\\Login::class`; redirection de l’ancien `/register` vers `register.etudiant`; ajout des endpoints AJAX et de la page de succès.
+  * `routes/web.php` — remplacement de l’ancien onboarding unique par des routes dédiées Étudiant/Professeur.
 
-* **Configuration**
+* **Modèles / Enums**
 
-  * `AppServiceProvider`, `config/services.php` — enregistrement des services Mail/OAuth et ajout des variables nécessaires.
+  * `Teacher` — ajout du champ `matricule` dans les attributs remplissables.
+  * `SpecializationEnum` — refonte majeure et enrichissement des spécialisations (ITER, SEG, GCV, modules transverses…).
 
-* **Environnement**
+* **UI / Build**
 
-  * `.env.example` — ajout et clarification des variables **Mail** et **OAuth**.
+  * `resources/css/app.css`, `resources/js/app.js` — mises à jour UI et comportements.
+  * `tailwind.config.js`, `vite.config.js` — ajustements de configuration front.
+  * `public/favicon.ico` — mise à jour de l’icône.
+  * `lang/fr/auth.php` — libellés/traductions ajustés.
+  * `resources/views/mail/test.blade.php` et emails — raffinements de contenu.
+
+---
+
+### Supprimé
+
+* **Legacy Auth/Onboarding**
+
+  * `OnboardingController` — retiré au profit des parcours Livewire par rôle.
+  * `RegisteredUserController` — retiré, inscription gérée côté Livewire.
+  * Vue `resources/views/auth/register.blade.php` — remplacée par les parcours `register.etudiant` et `register.professeur`.
+  * Ancienne vue `resources/views/livewire/auth/login-etudiant.blade.php` — remplacée par `resources/views/livewire/auth/login.blade.php`.

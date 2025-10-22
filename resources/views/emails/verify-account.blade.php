@@ -44,7 +44,7 @@
 
     @media only screen and (max-width: 600px) {
       .mobile { display: block !important; margin:40px auto 24px auto !important; max-width:70% !important; }
-      .logo { max-width:70% !important; margin:40px auto 24px auto !important; }
+      .logo { display: none; max-width:70% !important; margin:40px auto 24px auto !important; }
       .title { font-size:20px !important; line-height:28px !important; margin:12px 16px 20px 16px !important; }
       .lead  { font-size:16px !important; line-height:24px !important; margin:8px 16px 24px 16px !important; }
       .btn   { font-size:16px !important; padding:16px 20px !important; display:inline-block !important; }

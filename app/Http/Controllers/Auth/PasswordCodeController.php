@@ -66,7 +66,34 @@ class PasswordCodeController extends Controller
         // Invalider le code utilisé
         DB::table('password_reset_tokens')->where('email', $email)->delete();
 
-        return redirect()->route('login')->with('status', __('Votre mot de passe a été réinitialisé.'));
+        return redirect()->route('password.reset.success');
+    }
+
+    /**
+     * Check only the code validity (AJAX JSON) without resetting password.
+     */
+    public function check(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required','email'],
+            'code'  => ['required','digits:6'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $code  = $validated['code'];
+
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
+        if (! $record) {
+            return response()->json(['ok' => false, 'message' => __('Code invalide ou expiré.')], 422);
+        }
+        if (now()->diffInMinutes($record->created_at) > 30) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return response()->json(['ok' => false, 'message' => __('Code expiré. Veuillez demander un nouveau code.')], 422);
+        }
+        if (! Hash::check($code, $record->token)) {
+            return response()->json(['ok' => false, 'message' => __('Code invalide.')], 422);
+        }
+
+        return response()->json(['ok' => true]);
     }
 }
-

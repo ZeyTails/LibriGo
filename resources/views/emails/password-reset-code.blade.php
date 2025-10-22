@@ -32,7 +32,7 @@
     .mobile { display: none !important; }
     @media screen { .outfit { font-family:'Outfit', Arial, sans-serif !important; } .poppins { font-family:'Poppins', Arial, sans-serif !important; } }
     @media only screen and (max-width: 600px) {
-      .logo { max-width:70% !important; margin:40px auto 24px auto !important; }
+      .logo { display: none; max-width:70% !important; margin:40px auto 24px auto !important; }
       .mobile { display: block !important; margin:40px auto 24px auto !important; max-width:70% !important; }
       .title { font-size:20px !important; line-height:28px !important; margin:12px 16px 20px 16px !important; }
       .lead  { font-size:16px !important; line-height:24px !important; margin:8px 16px 20px 16px !important; }

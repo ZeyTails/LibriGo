@@ -44,7 +44,7 @@
             </x-primary-button>
         </div>
     </form>
-    <a href="{{ route('google.redirect') }}"
+    <a href="{{ route('google.redirect', ['role' => 'Student']) }}"
         class="inline-flex items-center justify-center w-full mt-3 border rounded-md px-3 py-2"
         data-turbo="false">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="h-5 w-5" alt="">

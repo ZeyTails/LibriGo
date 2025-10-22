@@ -1,12 +1,12 @@
 @php
 /*
- Variables attendues:
- - $confirmUrl (string) : URL du bouton
- - $topBlob (string)    : cid de l'image "Haut.svg"
- - $leftBlob (string)   : cid de l'image "Gauche.svg"
- - $bottomBlob (string) : cid de l'image "Bas.svg"
- - $firstName (string)  : ex. "Nourredine"
- - $year (string|int)   : ex. "2025"
+  Variables attendues:
+  - $confirmUrl (string) : URL du bouton
+  - $topBlob (string)    : cid de l'image "Haut.svg"
+  - $leftBlob (string)   : cid de l'image "Gauche.svg"
+  - $bottomBlob (string) : cid de l'image "Bas.svg"
+  - $firstName (string)  : ex. "Nourredine"
+  - $year (string|int)   : ex. "2025"
 */
 
 @endphp
@@ -46,7 +46,7 @@
     .lead { font-size:18px; line-height:28px; font-weight:400; text-align:center; margin:12px 40px 28px 40px; }
     /* Bouton */
     .btn { display:inline-block; padding:18px 28px; border-radius:12px; background:#4a97d1; /* bleu maquette */
-           font-size:18px; line-height:1; font-weight:500; color:#ffffff; }
+          font-size:18px; line-height:1; font-weight:500; color:#ffffff; }
     .btn-wrap { text-align:center; margin:8px 0 28px 0; }
     /* Disclaimer + footer */
     .small { font-size:16px; line-height:24px; text-align:center; margin:8px 40px 0 40px; }
