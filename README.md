@@ -5,7 +5,6 @@ Prévue pour la L3, servant de projet tutoré il représente tant bien que mal l
 Le projet est pensé pour offrir une expérience utilisateur fluide (style Netflix) avec :  
 - Authentification (classique et via Google)  
 - Consultation du catalogue  
-- Dashboard **offline-first** (fonctionne même sans connexion)  
 - Lecture de fichiers **PDF** et **EPUB** directement dans le navigateur  
 - Notifications **in-app** (cloche 🔔) et par e-mail  
 - Tests d’envoi d’e-mails en local via **Mailpit**  
@@ -15,7 +14,6 @@ Le projet est pensé pour offrir une expérience utilisateur fluide (style Netfl
 ## 🚀 Fonctionnalités principales
 - Authentification complète (login/register/reset e-mail)  
 - Connexion avec Google (OAuth)  
-- Dashboard accessible hors-ligne (PWA + IndexedDB)  
 - Lecteur PDF et EPUB intégré  
 - Notifications : in-app (cloche) + e-mail  
 - Navigation fluide sans reload (Netflix-like)  
@@ -29,13 +27,11 @@ Le projet est pensé pour offrir une expérience utilisateur fluide (style Netfl
 - **[laravel/breeze](https://laravel.com/docs/starter-kits#laravel-breeze)** → Auth avec Blade, Tailwind et Alpine  
 - **[laravel/socialite](https://laravel.com/docs/socialite)** → Connexion Google  
 - **[socialiteproviders/google](https://socialiteproviders.com/Google/)** → Provider Google pour Socialite  
-- **[livewire/livewire](https://livewire.laravel.com/)** → Composants réactifs (notifs, favoris, etc.)  
-- **[tonysm/turbo-laravel](https://github.com/tonysm/turbo-laravel)** (optionnel) → Navigation fluide sans reload  
+- **[livewire/livewire](https://livewire.laravel.com/)** → Composants réactifs (notifs, favoris, etc.) et navigation fluide sans reload  
 
 ### npm (JavaScript / Frontend)
 - **tailwindcss + postcss + autoprefixer** → Framework CSS utilitaire  
 - **alpinejs** → Interactions front légères  
-- **localforage** → Stockage offline (IndexedDB)  
 - **pdfjs-dist** → Lecteur PDF intégré  
 - **epubjs** → Lecteur EPUB intégré  
 

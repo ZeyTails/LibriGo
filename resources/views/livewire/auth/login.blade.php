@@ -25,7 +25,7 @@
                 </p>
 
                 <!-- Indicateur d’étapes -->
-                <div class="mt-6 w-[550px] mx-auto px-4 md:px-0 mx-auto">
+                <div class="mt-6 w-full max-w-[550px] mx-auto px-4 md:px-0">
                     <div class="flex items-center justify-center">
                         <div class="w-[58px] flex justify-center">
                             <div class=" w-6 h-6 rounded-full text-white text-[12px] font-medium flex items-center justify-center"

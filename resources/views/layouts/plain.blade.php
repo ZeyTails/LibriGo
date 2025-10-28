@@ -12,8 +12,10 @@
         @livewireStyles
     </head>
     <body class="antialiased">
+        @persist('lw-progress')
+            <div id="lwProgress"></div>
+        @endpersist
         {{ $slot }}
         @livewireScripts
     </body>
     </html>
-

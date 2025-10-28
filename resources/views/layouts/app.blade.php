@@ -21,6 +21,9 @@
         @livewireStyles
     </head>
     <body class="font-sans antialiased">
+        @persist('lw-progress')
+            <div id="lwProgress"></div>
+        @endpersist
         <div class="min-h-screen bg-gray-100">
             @include('layouts.navigation')
 
@@ -38,6 +41,7 @@
                 {{ $slot }}
             </main>
         </div>
+        @include('layouts.footer')
         @livewireScripts
     </body>
 </html>

@@ -11,6 +11,9 @@ export default {
 
     theme: {
         extend: {
+            screens: {
+                pc: '1270px',
+            },
             fontFamily: {
                 sans: ['Outfit', ...defaultTheme.fontFamily.sans],
             },

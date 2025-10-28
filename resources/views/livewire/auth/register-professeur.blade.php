@@ -220,7 +220,7 @@
                                 </div>
                             </div>
                         @elseif ($step2Phase === 3)
-                            {{-- Étape 2C : Départements & Filières --}}
+                            {{-- Étape 2C : Départements & Matières --}}
                             <div class="mt-8 w-full max-w-[840px] px-4 md:px-0 mx-auto" x-data>
                                 <button type="button" wire:click="back"
                                     class="mb-6 inline-flex md:hidden items-center text-[#66A5C9] hover:underline">←
@@ -258,8 +258,8 @@
                                     </ul>
                                 </div>
 
-                                {{-- Filières --}}
-                                <label class="block text-[16px] text-[#666] mt-6">Quelles sont vos filières ? <span
+                                {{-- Matières --}}
+                                <label class="block text-[16px] text-[#666] mt-6">Quelles sont vos matières ? <span
                                         class="text-[#66A5C9]">*</span></label>
                                 <div x-data="multiSelect({
                                     allOptions: @js($specializationOptions),
@@ -278,7 +278,7 @@
                                     </div>
                                     <input type="text" x-model="query" @input="filter()"
                                         class="mt-2 block w-full border rounded-md px-3 py-2"
-                                        placeholder="Entrez vos filières" />
+                                        placeholder="Entrez vos matières" />
                                     <ul x-show="isOpen" @click.outside="isOpen=false"
                                         class="mt-1 border rounded-md max-h-40 overflow-auto bg-white">
                                         <template x-for="(opt, i) in filtered" :key="'spec-opt-' + i">

@@ -1,6 +1,8 @@
 {
-  "name": "LibriGO",
-  "short_name": "LibriGO",
+  "name": "LibriGo",
+  "short_name": "LibriGo",
+  "start_url": "/?source=pwa&fullscreen=true",
+  "scope": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -15,5 +17,5 @@
   ],
   "theme_color": "#ffffff",
   "background_color": "#ffffff",
-  "display": "standalone"
+  "display": "fullscreen"
 }

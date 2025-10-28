@@ -84,7 +84,7 @@
                         </div>
                     </div>
 
-                    <!-- Phase 2: départements & filières -->
+                    <!-- Phase 2: départements & matières -->
                     <div class="grid grid-cols-1 gap-4 md:gap-6" x-show="phase===2"
                         x-transition:enter="md:transform md:ease-out md:duration-300"
                         x-transition:enter-start="md:opacity-0 md:translate-y-2"
@@ -122,7 +122,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-[16px] text-[#666]">Quels sont vos filières ? <span
+                            <label class="block text-[16px] text-[#666]">Quels sont vos matières ? <span
                                     class="text-[#66A5C9]">*</span></label>
                             <div x-data="multiSelect({ allOptions: @js($specializationOptions), selected: @entangle('specializations'), onChange: (sel) => $wire.set('specializations', sel) })" x-init="init()" x-cloak class="mt-2">
                                 <div class="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@
                                 </div>
                                 <input type="text" x-model="query" @input="filter()"
                                     class="mt-2 block w-full border rounded-md px-3 py-2"
-                                    placeholder="Entrez vos filières" />
+                                    placeholder="Entrez vos matières" />
                                 <ul x-show="isOpen" @click.outside="isOpen=false"
                                     class="mt-1 border rounded-md max-h-40 overflow-auto bg-white">
                                     <template x-for="(opt, i) in filtered" :key="'spec-opt-' + i">

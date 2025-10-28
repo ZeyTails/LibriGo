@@ -8,17 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('teachers', function (Blueprint $table) {
-            $table->string('matricule')->unique()->after('specializations');
-        });
+        if (!Schema::hasColumn('teachers', 'matricule')) {
+            Schema::table('teachers', function (Blueprint $table) {
+                $table->string('matricule')->unique()->after('specializations');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('teachers', function (Blueprint $table) {
-            $table->dropUnique(['matricule']);
-            $table->dropColumn('matricule');
-        });
+        if (Schema::hasColumn('teachers', 'matricule')) {
+            Schema::table('teachers', function (Blueprint $table) {
+                if (Schema::hasColumn('teachers', 'matricule')) {
+                    $table->dropUnique('teachers_matricule_unique');
+                    $table->dropColumn('matricule');
+                }
+            });
+        }
     }
 };
-
