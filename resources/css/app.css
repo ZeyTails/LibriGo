@@ -75,3 +75,15 @@
   opacity: 1;
   transform: scaleY(1);
 }
+
+.no-arrow {
+  -webkit-appearance: none; /* Safari / Chrome */
+  -moz-appearance: none;    /* Firefox */
+  appearance: none;
+  background-image: none !important; /* Supprime l’icône native */
+}
+
+/* Supprime la flèche propre à Firefox */
+.no-arrow::-ms-expand {
+  display: none;
+}

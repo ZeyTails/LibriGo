@@ -18,6 +18,8 @@ return new class extends Migration
             $table->decimal('height_cm', 8, 2)->nullable(); // hauteur_cm
             $table->decimal('width_cm', 8, 2)->nullable(); // largeur_cm
             $table->decimal('thickness_cm', 8, 2)->nullable(); // epaisseur_cm
+            $table->unsignedInteger('copies_total')->default(0); // copies_total
+            $table->unsignedInteger('copies_available')->default(0); // copies_disponibles
             $table->timestamps();
 
             $table->unique('book_id'); // one-to-one relation
@@ -32,4 +34,3 @@ return new class extends Migration
         Schema::dropIfExists('physical_books');
     }
 };
-

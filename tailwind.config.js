@@ -12,6 +12,8 @@ export default {
     theme: {
         extend: {
             screens: {
+                // Delay desktop-like tweaks until 1216px
+                lg: '1216px',
                 pc: '1270px',
             },
             fontFamily: {

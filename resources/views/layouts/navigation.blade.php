@@ -36,7 +36,7 @@
                         $links = [
                             ['label' => 'Accueil', 'href' => route('accueil'), 'active' => request()->routeIs('accueil')],
                             ['label' => 'Catalogue', 'href' => url('/catalogue'), 'active' => request()->is('catalogue*')],
-                            ['label' => 'Nouveautés', 'href' => url('/nouveautes'), 'active' => request()->is('nouveautes*')],
+                            ['label' => 'Nouveautés', 'href' => url('/catalogue?sort=recent'), 'active' => request()->is('')],
                             ['label' => 'FAQ', 'href' => url('/faq'), 'active' => request()->is('faq*')],
                             ['label' => 'A propos', 'href' => url('/a-propos'), 'active' => request()->is('a-propos*')],
                         ];
@@ -52,9 +52,9 @@
 
             <!-- Colonne droite: Icônes (mobile+), Dropdown (md+) -->
             <div class="flex items-center justify-end gap-4 md:gap-6 lg:gap-[60px] transition-all duration-200 ease-out">
-                <a href="{{ url('/recherche') }}" wire:navigate class="p-2 rounded-lg hover:bg-gray-50" aria-label="Recherche">
+                <button id="searchToggle" type="button" class="p-2 rounded-lg hover:bg-gray-50" aria-label="Recherche" aria-expanded="false">
                     <img src="{{ asset('storage/img/Search.svg') }}" alt="search" class="w-5 h-5 object-contain" />
-                </a>
+                </button>
                 <a href="{{ url('/panier') }}" wire:navigate class="relative p-2 rounded-lg hover:bg-gray-50" aria-label="Panier">
                     <img src="{{ asset('storage/img/cart.svg') }}" alt="cart" class="w-5 h-5 object-contain" />
                     @php $cartCount = session('cart.count', 0); @endphp
@@ -100,6 +100,27 @@
         </div>
     </div>
 
+    <!-- Panneau de recherche (absolu sous la barre) -->
+    <div class="relative">
+        <div id="searchPanel" class="absolute right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto top-0 translate-y-2 md:translate-y-3 z-40 w-[min(92vw,480px)] md:w-[640px] lg:w-[720px] shadow-lg rounded-xl border border-gray-200 bg-white p-2 md:p-3
+            opacity-0 scale-95 pointer-events-none origin-top-right md:origin-top transition transform duration-200 ease-out">
+            <div id="searchPanelInner" class="origin-top">
+                <form id="searchForm" action="{{ route('catalogue') }}" method="GET" class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <input id="searchInput" type="search" name="q" placeholder="Rechercher un livre (titre, auteur)"
+                            class="w-full h-10 rounded-lg border-gray-300 pr-9 focus:border-[#419ED1] focus:ring-[#419ED1] text-[14px]" />
+                        <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-[#282773]">
+                                <circle cx="10.8663" cy="10.8663" r="9.61626" stroke="#282773" stroke-width="2"/>
+                                <path d="M22.2301 22.2299L18.1089 18.1086" stroke="#282773" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     {{-- Menu déroulant mobile --}}
     <div id="mobileMenu" class="border-t border-gray-200 md:hidden">
         <div class="px-4 py-3 space-y-1">
@@ -107,7 +128,7 @@
                 $linksMobile = [
                     ['label' => 'Accueil', 'href' => route('accueil'), 'active' => request()->routeIs('accueil')],
                     ['label' => 'Catalogue', 'href' => url('/catalogue'), 'active' => request()->is('catalogue*')],
-                    ['label' => 'Nouveautés', 'href' => url('/nouveautes'), 'active' => request()->is('nouveautes*')],
+                    ['label' => 'Nouveautés', 'href' => url('/catalogue?sort=recent'), 'active' => request()->is('')],
                     ['label' => 'FAQ', 'href' => url('/faq'), 'active' => request()->is('faq*')],
                     ['label' => 'A propos', 'href' => url('/a-propos'), 'active' => request()->is('a-propos*')],
                 ];
@@ -179,4 +200,78 @@
         window.addEventListener('livewire:navigated', closeMenu, { passive: true });
         document.addEventListener('livewire:navigated', closeMenu, { passive: true });
     })();
+    
+    // Contrôleur du panneau de recherche
+    (function () {
+        const toggleBtn = document.getElementById('searchToggle');
+        const panel = document.getElementById('searchPanel');
+        const panelInner = document.getElementById('searchPanelInner');
+        const input = document.getElementById('searchInput');
+        const form = document.getElementById('searchForm');
+        if (!toggleBtn || !panel || !form) return;
+
+        const open = () => {
+            toggleBtn.setAttribute('aria-expanded', 'true');
+            panel.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+            panel.classList.add('opacity-100', 'scale-100');
+            // Focus légèrement différé pour laisser l'anim démarrer
+            setTimeout(() => input && input.focus(), 80);
+            if (panelInner) {
+                panelInner.classList.remove('animate-bounce-in');
+                // forcer reflow pour relancer l'anim si déjà jouée
+                // eslint-disable-next-line no-unused-expressions
+                panelInner.offsetHeight;
+                panelInner.classList.add('animate-bounce-in');
+                panelInner.addEventListener('animationend', () => {
+                    panelInner.classList.remove('animate-bounce-in');
+                }, { once: true });
+            }
+        };
+        const close = () => {
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            panel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+            panel.classList.remove('opacity-100', 'scale-100');
+        };
+
+        const isOpen = () => toggleBtn.getAttribute('aria-expanded') === 'true';
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            isOpen() ? close() : open();
+        });
+
+        // Fermer au clic en dehors
+        document.addEventListener('click', (e) => {
+            if (!isOpen()) return;
+            const t = e.target;
+            if (!panel.contains(t) && !toggleBtn.contains(t)) {
+                close();
+            }
+        });
+
+        // Fermer sur Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isOpen()) close();
+        });
+
+        // Soumission: redirection GET vers le catalogue
+        form.addEventListener('submit', (e) => {
+            // Laisser le submit natif gérer la navigation
+            close();
+        });
+
+        // Fermer après navigation SPA Livewire
+        window.addEventListener('livewire:navigated', close, { passive: true });
+        document.addEventListener('livewire:navigated', close, { passive: true });
+    })();
     </script>
+<style>
+@keyframes librigo-bounce-in {
+  0%   { transform: scale(0.95); }
+  60%  { transform: scale(1.03); }
+  100% { transform: scale(1.0); }
+}
+.animate-bounce-in {
+  animation: librigo-bounce-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+</style>

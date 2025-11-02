@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('books', function (Blueprint $table) {
             $table->id();
             $table->string('isbn')->unique();
+            $table->string('cover')->nullable();
             $table->string('title');
             $table->string('subtitle')->nullable();
             $table->text('short_description')->nullable();
@@ -22,12 +23,13 @@ return new class extends Migration
 
             $table->foreignId('category_id')->constrained('categories');
             $table->foreignId('genre_id')->constrained('genres');
+            $table->json('tags')->nullable();
 
             $table->string('publisher')->nullable(); // editeur
             $table->string('author')->nullable(); // auteur
             $table->date('publication_date')->nullable(); // date de parution
             $table->unsignedInteger('page_count')->nullable(); // nbr de pages
-            $table->string('edition_type')->nullable(); // type_edition
+            $table->enum('edition_type', ['Papier', 'Numerique']); // type_edition
             $table->string('publication_city')->nullable();
             $table->string('publication_country')->nullable();
             $table->unsignedInteger('price')->nullable();

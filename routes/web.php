@@ -4,20 +4,31 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\GoogleController;
 use Illuminate\Support\Facades\Mail;
+use App\Http\Controllers\CatalogueController;
+use App\Http\Controllers\BookReviewController;
 use App\Mail\TestMail;
 
 Route::get('/', function () {
     return view('accueil');
 })->name('accueil');
 
-Route::get('/catalogue', function () {
-    return view('dashboard', ['turbo' => true]);
+// Catalogue public
+Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue');
+Route::get('/autocomplete/authors', [CatalogueController::class, 'authorsAutocomplete'])->name('authors.autocomplete');
+
+// Tableau de bord (authentifié)
+Route::get('/dashboard', function () {
+    return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Avis (note obligatoire, commentaire optionnel)
+    Route::post('/books/{book}/review', [BookReviewController::class, 'store'])->name('books.review.store');
+    Route::delete('/books/{book}/review', [BookReviewController::class, 'destroy'])->name('books.review.destroy');
 });
 
 Route::get('auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');
@@ -40,12 +51,12 @@ Route::get('/register/professeur', \App\Livewire\Auth\RegisterProfesseur::class)
     ->name('register.professeur');
 
 // Pour la visualisation des erreurs
-Route::view('/preview-404', 'errors.404', ['turbo' => true]);
+Route::view('/preview-404', 'errors.404');
 Route::view('/preview-403', 'errors.403');
-Route::view('/preview-500', 'errors.500', ['turbo' => true]);
-Route::view('/preview-419', 'errors.419', ['turbo' => true]);
-Route::view('/preview-429', 'errors.429', ['turbo' => true]);
-Route::view('/preview-401', 'errors.401', ['turbo' => true]);
+Route::view('/preview-500', 'errors.500');
+Route::view('/preview-419', 'errors.419');
+Route::view('/preview-429', 'errors.429');
+Route::view('/preview-401', 'errors.401');
 
 require __DIR__.'/auth.php';
 

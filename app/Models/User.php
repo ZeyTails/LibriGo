@@ -108,4 +108,9 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
     {
         return $this->role === 'Moderator';
     }
+
+    public function reviews()
+    {
+        return $this->hasMany(\App\Models\BookReview::class);
+    }
 }

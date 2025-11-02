@@ -1,54 +1,58 @@
-## [0.1.4] - 28-10-2025
+## [0.1.5] - 02-11-2025
 
 ### Ajouté
 
-* **Catalogue (DB)**
+* **Catalogue (Routes, Contrôleurs, UI)**
 
-  * Migrations: `database/migrations/2025_10_27_000100_create_categories_table.php`, `2025_10_27_000101_create_genres_table.php`, `2025_10_27_000200_create_books_table.php` (ISBN unique, méta: éditeur, auteur, date de parution, pages, prix…), `2025_10_27_000201_create_physical_books_table.php` et `2025_10_27_000202_create_digital_books_table.php` (relations 1–1 avec `books`).
-  * Seeders: `database/seeders/CategorySeeder.php` et `GenreSeeder.php` — insertion initiale de catégories et genres.
-  * `DatabaseSeeder` — appel des seeders Catégories/Genres.
+  * Routes: `/catalogue` (liste publique) et `/autocomplete/authors` (auto-complétion auteurs, il s'agit d'une API).
+  * Contrôleur: `app/Http/Controllers/CatalogueController.php` — recherche texte (titre/auteur/sous-titre) avec normalisation, filtres multi-valeurs (catégorie, genre, tags, format), auteur (chaîne ou liste), langue, année, fourchettes de prix (prix/discount), tris (titre, auteur, plus récents, prix croissant/décroissant), modes d’affichage liste/grille, pagination configurable (`per_page` avec option "all").
+  * Vue: `resources/views/catalogue.blade.php` — intégration des filtres, bascule liste/grille, tris, sélecteur d’affichage.
+  * Partials: `resources/views/partials/catalogue-filters.blade.php` — filtres responsives et persistants.
+  * Pagination: `resources/views/vendor/pagination/catalogue.blade.php` — pagination mobile simplifiée + pagination numérique desktop.
 
-* **Routes & Pages**
+* **Avis & Notes (DB + Contrôleur)**
 
-  * Route d’accueil `/` → vue `resources/views/accueil.blade.php` (nom `accueil`) + redirection de l’ancienne URL `/accueil` vers `/`.
-  * Routes de prévisualisation des pages d’erreur: `/preview-401/403/404/419/429/500`.
-  * Ajout d’un point de test email: `/mail-test` (envoi via `TestMail`).
+  * Migration: `database/migrations/2025_10_30_000400_create_book_reviews_table.php` (table `book_reviews`, clé unique `book_id`+`user_id`, cascade sur suppression, index sur note).
+  * Migration: `database/migrations/2025_10_30_000401_add_rating_columns_to_books_table.php` (colonnes `ratings_count`, `ratings_sum`, `avg_rating` sur `books`).
+  * Modèle: `app/Models/BookReview.php` (squelette du modèle des avis).
+  * Contrôleur: `app/Http/Controllers/BookReviewController.php` — création/mise à jour/suppression d’avis avec recomputation atomique des agrégats (`ratings_*`, `avg_rating`).
+  * Routes protégées: `POST /books/{book}/review`, `DELETE /books/{book}/review`.
 
-* **UI / Layouts**
+* **Catalogue (Modèles, Fabriques, Seeders)**
 
-  * Nouveau pied de page responsive `resources/views/layouts/footer.blade.php` (sections Liens utiles, Découvrir, Aide, Légal, Newsletter; comportement dépliable sur mobile).
-  * Barre de progression Livewire SPA (haut de page) — intégration via `#lwProgress` + persistance et hooks Livewire.
-  * Nouvelle page d’accueil `resources/views/accueil.blade.php`.
-  * Pages d’erreur dédiées: `resources/views/errors/401.blade.php`, `403.blade.php`, `404.blade.php`, `419.blade.php`, `429.blade.php`, `500.blade.php`.
+  * Modèles: `app/Models/Book.php` (relations catégorie/genre/avis, casts), `app/Models/Category.php`, `app/Models/Genre.php`, `app/Models/GenreGroup.php`.
+  * Fabriques: `database/factories/BookFactory.php` (jeux de données réalistes: prix, rabais, tags, couverture Picsum, notes synthétiques), `GenreFactory.php`, `CategoryFactory.php`.
+  * Seeders: `database/seeders/BookSeeder.php` (nombre via `SEED_BOOKS`), `GenreGroupSeeder.php` (groupes et mappage des genres).
+  * Migration: `database/migrations/2025_10_29_000300_create_genre_groups_table.php` (table `genre_groups` + FK optionnelle `genres.genre_group_id`).
+
+* **Navigation & UX**
+
+  * `resources/views/layouts/navigation.blade.php` — ajout du lien Catalogue, toggle de recherche, améliorations mobile, cohérence Livewire SPA.
 
 ### Modifié
 
+* **Schéma & Données**
+
+  * Ajustements des migrations: `create_teachers_table.php`, `create_books_table.php`, `create_physical_books_table.php`, `create_digital_books_table.php` pour alignement avec les nouvelles entités/colonnes.
+  * `database/seeders/DatabaseSeeder.php` — appel des nouveaux seeders (`GenreGroupSeeder`, `BookSeeder`).
+
 * **Routes**
 
-  * `routes/web.php` — accueil → `accueil`, ajout des routes de preview erreurs, test mail, et maintien des routes d’onboarding par rôle (`onboarding.student` / `onboarding.teacher`).
+  * `routes/web.php` — ajout des routes Catalogue, auto-complétion auteurs et endpoints Avis; maintien des routes d’onboarding et des previews d’erreurs.
 
-* **Auth / Vues**
+* **UI / Styles / Build**
 
-  * Ajustements UI/UX des vues Livewire Auth: `resources/views/livewire/auth/login.blade.php`, `onboarding-teacher.blade.php`, `register-professeur.blade.php`.
+  * `resources/css/app.css` — styles complémentaires pour le Catalogue et la navigation.
+  * `tailwind.config.js` — ajustements pour nouvelles vues/composants.
 
-* **Layouts / UI**
+* **Dépendances / Divers**
 
-  * `resources/views/layouts/app.blade.php` — inclusion du footer + barre de progression.
-  * `resources/views/layouts/navigation.blade.php` — navigation unifiée (desktop/mobile), styles actifs, compteur panier, animations menu mobile.
-  * `resources/views/layouts/guest.blade.php`, `resources/views/layouts/plain.blade.php` — intégration de la barre de progression et ajustements mineurs.
-  * `resources/css/app.css` — police locale “Outfit”, styles nav, barre de progression, animations menu mobile.
-  * `resources/js/app.js` — logique de barre de progression pour navigation Livewire et liens `wire:navigate`.
-  * `tailwind.config.js`, `vite.config.js` — ajustements de build/config UI.
-  * `public/site.webmanifest` — mise à jour des métadonnées/icônes.
-
-* **Modèles / Migrations**
-
-  * `database/migrations/2025_10_18_000001_add_matricule_to_teachers_table.php` — sécurisation idempotente (ajout de `matricule` uniquement s’il n’existe pas) + gestion de l’unicité au rollback.
+  * `composer.json` / `composer.lock` — mise à jour de dépendances.
+  * `app/Models/User.php` — ajustements mineurs.
 
 ### Supprimé
 
-* **Legacy vues Auth**
+* **Migration obsolète**
 
-  * `resources/views/auth/login.blade.php` — retirée (remplacée par la vue Livewire `livewire/auth/login.blade.php`).
-  * `resources/views/auth/onboarding.blade.php` — retirée (onboarding désormais par rôle via Livewire).
+  * `database/migrations/2025_10_18_000001_add_matricule_to_teachers_table.php` — retirée.
 

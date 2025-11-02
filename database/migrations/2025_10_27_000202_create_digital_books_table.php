@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('book_id')->constrained('books')->cascadeOnDelete();
             $table->string('modern_publisher')->nullable(); // editeurs moderne
             $table->date('modern_publication_date')->nullable(); // date de parution moderne
-            $table->string('file_format')->nullable(); // format_fichier
+            $table->enum('file_format', ['pdf', 'epub', 'cbr'])->default('pdf'); // format_fichier
             $table->unsignedInteger('file_size_mb')->nullable(); // taille du fichier (MB)
             $table->timestamps();
 

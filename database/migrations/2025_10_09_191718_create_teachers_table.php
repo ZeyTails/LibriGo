@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->json('departments'); //Département
             $table->json('specializations'); //Matière ou ECUE
+            $table->string('matricule')->unique();
             $table->timestamps();
         });
     }
