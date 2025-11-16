@@ -6,6 +6,8 @@ use App\Http\Controllers\Auth\GoogleController;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\BookReviewController;
+use App\Http\Controllers\BookController;
+use App\Http\Controllers\FavoriteController;
 use App\Mail\TestMail;
 
 Route::get('/', function () {
@@ -15,6 +17,9 @@ Route::get('/', function () {
 // Catalogue public
 Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue');
 Route::get('/autocomplete/authors', [CatalogueController::class, 'authorsAutocomplete'])->name('authors.autocomplete');
+
+// Détails produit (livre) avec URL id+slug
+Route::get('/livre/{book}-{slug}', [BookController::class, 'show'])->where(['book' => '[0-9]+'])->name('books.show');
 
 // Tableau de bord (authentifié)
 Route::get('/dashboard', function () {
@@ -29,6 +34,10 @@ Route::middleware('auth')->group(function () {
     // Avis (note obligatoire, commentaire optionnel)
     Route::post('/books/{book}/review', [BookReviewController::class, 'store'])->name('books.review.store');
     Route::delete('/books/{book}/review', [BookReviewController::class, 'destroy'])->name('books.review.destroy');
+
+    // Favoris
+    Route::post('/books/{book}/favorite', [FavoriteController::class, 'store'])->name('books.favorite.store');
+    Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy'])->name('books.favorite.destroy');
 });
 
 Route::get('auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');

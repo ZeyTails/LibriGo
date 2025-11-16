@@ -23,7 +23,7 @@
                 <a href="{{ url('/') }}" wire:navigate class="inline-flex items-center justify-center rounded-[8px] px-[16px] py-[14px] md:px-[20px] md:py-[17px] text-[18px] md:text-[18px] font-normal text-white bg-[#419ED1] hover:bg-[#2B82B2] transition-colors w-full md:w-auto">
                     Retour à l’accueil
                 </a>
-                <a href="{{ url('/recherche') }}" wire:navigate class="inline-flex items-center justify-center rounded-[8px] px-[16px] py-[14px] md:px-[20px] md:py-[17px] text-[18px] md:text-[18px] font-normal text-[#419ED1] bg-[#DEF3FF] hover:bg-[#CFEAFF] transition-colors w-full md:w-auto">
+                <a href="{{ url('/catalogue') }}" wire:navigate class="inline-flex items-center justify-center rounded-[8px] px-[16px] py-[14px] md:px-[20px] md:py-[17px] text-[18px] md:text-[18px] font-normal text-[#419ED1] bg-[#DEF3FF] hover:bg-[#CFEAFF] transition-colors w-full md:w-auto">
                     Rechercher un livre
                 </a>
             </div>

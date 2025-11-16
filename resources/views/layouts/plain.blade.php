@@ -8,6 +8,8 @@
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
+        <!-- Polices : Outfit chargée via app.css -->
+        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
@@ -15,6 +17,7 @@
         @persist('lw-progress')
             <div id="lwProgress"></div>
         @endpersist
+        <!-- Contenu principal tout simple -->
         {{ $slot }}
         @livewireScripts
     </body>

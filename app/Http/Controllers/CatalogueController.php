@@ -20,7 +20,14 @@ class CatalogueController extends Controller
             $perPage = 12;
         }
 
-        $query = Book::query()->with(['category', 'genre']);
+        // Join with digital_books to treat NoDRM as free in filters/sorts
+        $query = Book::query()
+            ->with(['category', 'genre', 'digital'])
+            ->leftJoin('digital_books as db', 'db.book_id', '=', 'books.id')
+            ->select('books.*');
+
+        // SQL expression for effective price: NoDRM => 0 else discount/price
+        $effectivePriceExpr = "CASE WHEN db.licence = 'NoDRM' THEN 0 ELSE COALESCE(books.discount_price, books.price) END";
 
         if ($q = trim((string) $request->query('q', ''))) {
             $normalizedBinding = $this->normalizeLikeBinding($q);
@@ -83,21 +90,11 @@ class CatalogueController extends Controller
             }
         }
         if ($min = (int) $request->query('price_min', 0)) {
-            $query->where(function ($sub) use ($min) {
-                $sub->where('discount_price', '>=', $min)
-                    ->orWhere(function ($q) use ($min) {
-                        $q->whereNull('discount_price')->where('price', '>=', $min);
-                    });
-            });
+            $query->whereRaw("{$effectivePriceExpr} >= ?", [$min]);
         }
         if (($maxRaw = $request->query('price_max')) !== null && $maxRaw !== '') {
             $max = (int) $maxRaw;
-            $query->where(function ($sub) use ($max) {
-                $sub->where('discount_price', '<=', $max)
-                    ->orWhere(function ($q) use ($max) {
-                        $q->whereNull('discount_price')->where('price', '<=', $max);
-                    });
-            });
+            $query->whereRaw("{$effectivePriceExpr} <= ?", [$max]);
         }
         if ($year = $request->query('year')) {
             $query->whereYear('publication_date', $year);
@@ -117,10 +114,10 @@ class CatalogueController extends Controller
                 $query->orderByDesc('publication_date');
                 break;
             case 'price_asc':
-                $query->orderByRaw('COALESCE(discount_price, price) asc');
+                $query->orderByRaw("{$effectivePriceExpr} asc");
                 break;
             case 'price_desc':
-                $query->orderByRaw('COALESCE(discount_price, price) desc');
+                $query->orderByRaw("{$effectivePriceExpr} desc");
                 break;
             default:
                 $query->latest('id');
@@ -129,8 +126,12 @@ class CatalogueController extends Controller
         $books = $query->paginate($perPage)->withQueryString();
 
         // Bornes globales de prix (sur l'ensemble du catalogue)
-        $priceMinGlobal = (int) (Book::selectRaw('MIN(COALESCE(discount_price, price)) as p')->value('p') ?? 0);
-        $priceMaxGlobal = (int) (Book::selectRaw('MAX(COALESCE(discount_price, price)) as p')->value('p') ?? 0);
+        $priceMinGlobal = (int) (Book::leftJoin('digital_books as db', 'db.book_id', '=', 'books.id')
+            ->selectRaw("MIN({$effectivePriceExpr}) as p")
+            ->value('p') ?? 0);
+        $priceMaxGlobal = (int) (Book::leftJoin('digital_books as db', 'db.book_id', '=', 'books.id')
+            ->selectRaw("MAX({$effectivePriceExpr}) as p")
+            ->value('p') ?? 0);
 
         $filters = [
             'categories' => Category::orderBy('name')->get(['id', 'name']),

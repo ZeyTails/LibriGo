@@ -1,10 +1,10 @@
 <footer class="bg-white">
-    <!-- Wrapper with responsive max widths: 1218px on xl, 1704px on 2xl (1920-2*108) -->
-    <div class="mx-auto w-full xl:max-w-[1218px] 2xl:max-w-[1350px] px-4 sm:px-6 lg:px-8 2xl:px-0">
-        <!-- Top separator -->
+    {{-- 1350px --}}
+    <div class="mx-auto w-full xl:max-w-[1218px] 2xl:max-w-[1500px] px-4 sm:px-6 lg:px-8 2xl:px-0">
+        <!-- Petite ligne de séparation en haut -->
         <div class="w-full h-px bg-[#d9d9d9] mt-[20px]"></div>
 
-        <!-- Logo centered with minimal toggle button to the left (mobile) -->
+        <!-- Logo au centre avec petit bouton (mobile) -->
         <div class="relative flex items-center justify-center mt-[40px] mb-[10px]">
             <button id="footerToggle" type="button" aria-expanded="false" aria-label="Afficher plus"
                 class="md:hidden absolute top-1/2 -translate-y-1/2 right-[calc(50%-108px)] inline-flex items-center justify-center w-9 h-9  text-[#333333]">
@@ -15,21 +15,21 @@
             <img src="{{ asset('storage/img/Librigo.svg') }}" alt="LibriGo" class="w-[123px] h-auto select-none" loading="lazy">
         </div>
 
-        <!-- Columns: mobile minimal, expandable -->
+        <!-- Colonnes : version mobile simple, extensible -->
         <div id="footerGrid" class=" footer-extra grid grid-cols-1 justify-items-center gap-x-6 gap-y-6 sm:gap-x-8 pt-[30px] sm:gap-y-8 md:grid-cols-5 md:justify-items-start md:gap-x-16 md:gap-y-10">
-            <!-- Col 1 (always visible on mobile) -->
+            <!-- Colonne 1 (toujours visible sur mobile) -->
             <div id="usefulLinksCol" class="text-center md:text-left mx-auto md:mx-0 footer-extra md:block">
                 <h3 class="text-[16px] font-normal text-[#333333]">Liens utiles</h3>
                 <ul id="usefulLinks" class="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2 md:block md:space-y-2">
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Catalogue</a></li>
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Mes favoris</a></li>
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Mon historique</a></li>
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Mes emprunts</a></li>
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Mon compte</a></li>
+                    <li><a href="/catalogue" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">Catalogue</a></li>
+                    <li><a href="#" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">Mes favoris</a></li>
+                    <li><a href="#" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">Mon historique</a></li>
+                    <li><a href="#" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">Mes emprunts</a></li>
+                    <li><a href="#" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">Mon compte</a></li>
                 </ul>
             </div>
 
-            <!-- Col 2 (hidden on mobile) -->
+            <!-- Colonne 2 (cachée sur mobile) -->
             <div class="footer-extra hidden md:block">
                 <h3 class="text-[16px] font-normal text-[#333333]">Découvrir</h3>
                 <ul class="mt-2 space-y-2">
@@ -40,7 +40,7 @@
                 </ul>
             </div>
 
-            <!-- Col 3 (hidden on mobile) -->
+            <!-- Colonne 3 (cachée sur mobile) -->
             <div class="footer-extra hidden md:block">
                 <h3 class="text-[16px] font-normal text-[#333333]">Aide & support</h3>
                 <ul class="mt-2 space-y-2">
@@ -50,7 +50,7 @@
                 </ul>
             </div>
 
-            <!-- Col 4 (hidden on mobile) -->
+            <!-- Colonne 4 (cachée sur mobile) -->
             <div class="footer-extra hidden md:block">
                 <h3 class="text-[16px] font-normal text-[#333333]">Légal</h3>
                 <ul class="mt-2 space-y-2">
@@ -61,7 +61,7 @@
                 </ul>
             </div>
 
-            <!-- Col 5: Newsletter (hidden on mobile; spans 2 cols when expanded) -->
+            <!-- Colonne 5 : Newsletter (cachée sur mobile; prend 2 colonnes quand ouvert) -->
             <div class="footer-extra hidden md:block col-span-2 md:col-span-1">
                 <h3 class="text-[16px] font-normal text-[#34343F]">Newsletters</h3>
                 <p class="mt-[13px] text-[14px] font-normal text-[#666666]">
@@ -165,7 +165,7 @@
         btn.addEventListener('click', () => {
             expanded = !expanded;
             setExpanded(expanded);
-            // Auto-scroll a bit when expanded on mobile for better context
+            // Petit défilement auto sur mobile quand on ouvre
             if (expanded && window.matchMedia('(max-width: 767px)').matches) {
                 setTimeout(() => {
                     try {
@@ -177,7 +177,7 @@
             }
         });
 
-        // Ensure desktop always shows everything
+        // Sur ordi, on affiche tout tout le temps
         const mq = window.matchMedia('(min-width: 768px)');
         const handleMQ = () => {
             if (mq.matches) {

@@ -9,17 +9,17 @@ class BookReview extends Model
 {
     use HasFactory;
 
-    protected  = [
+    protected $fillable = [
         'book_id', 'user_id', 'rating', 'comment',
     ];
 
     public function book()
     {
-        return ->belongsTo(Book::class);
+        return $this->belongsTo(Book::class);
     }
 
     public function user()
     {
-        return ->belongsTo(User::class);
+        return $this->belongsTo(User::class);
     }
 }

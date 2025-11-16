@@ -14,7 +14,7 @@
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
-        <!-- Fonts: using local Outfit variable font declared in app.css -->
+        <!-- Polices : on utilise Outfit en local depuis app.css -->
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +27,7 @@
         <div class="min-h-screen bg-gray-100">
             @include('layouts.navigation')
 
-            <!-- Page Heading -->
+            <!-- En-tête de la page -->
             @isset($header)
                 <header class="bg-white shadow">
                     <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
@@ -36,7 +36,7 @@
                 </header>
             @endisset
 
-            <!-- Page Content -->
+            <!-- Contenu de la page -->
             <main>
                 {{ $slot }}
             </main>

@@ -5,6 +5,8 @@ namespace Database\Factories;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Genre;
+use App\Models\PhysicalBook;
+use App\Models\DigitalBook;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -14,6 +16,17 @@ use Illuminate\Support\Str;
 class BookFactory extends Factory
 {
     protected $model = Book::class;
+
+    public function configure()
+    {
+        return $this->afterCreating(function (Book $book) {
+            if ($book->edition_type === 'Papier') {
+                PhysicalBook::factory()->create(['book_id' => $book->id]);
+            } else {
+                DigitalBook::factory()->create(['book_id' => $book->id]);
+            }
+        });
+    }
 
     public function definition(): array
     {
@@ -36,7 +49,7 @@ class BookFactory extends Factory
         $isbn13 = $faker->unique()->isbn13();
 
         // Price logic
-        $price = $faker->numberBetween(1500, 15000);
+        $price = $faker->numberBetween(1000, 9000);
         $discount = $faker->boolean(30) ? $faker->numberBetween((int)($price * 0.6), $price - 500) : null;
 
         // Remote placeholder cover to avoid storage dependencies
@@ -48,6 +61,7 @@ class BookFactory extends Factory
             'isbn' => $isbn13,
             'cover' => $cover,
             'title' => $title,
+            'slug' => Str::slug($title),
             'subtitle' => $subtitle,
             'short_description' => $faker->paragraph(),
             'long_description' => $faker->paragraphs(asText: true),
@@ -75,4 +89,3 @@ class BookFactory extends Factory
         ];
     }
 }
-

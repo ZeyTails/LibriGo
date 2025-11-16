@@ -128,9 +128,9 @@
                                     class=" text-[#282773] text-sm border-0 border-b-2 focus:ring-0 focus:border-[#419ED1] pr-6 py-1 pl-0 appearance-none no-arrow"
                                     onchange="this.form.submit()">
                                     @php $pp = (string) ($perPageParam ?? request('per_page','')); @endphp
-                                    <option value="10" @selected($pp === '10')>Afficher 10 résultats</option>
-                                    <option value="20" @selected($pp === '20')>Afficher 20 résultats</option>
-                                    <option value="40" @selected($pp === '40')>Afficher 40 résultats</option>
+                                    <option value="12" @selected($pp === '12')>Afficher 12 résultats</option>
+                                    <option value="24" @selected($pp === '24')>Afficher 24 résultats</option>
+                                    <option value="48" @selected($pp === '48')>Afficher 48 résultats</option>
                                     <option value="all" @selected($pp === 'all')>Afficher tous les résultats</option>
                                     
                                 </select>
@@ -242,8 +242,15 @@
                 @if (($view ?? request('view', 'list')) === 'grid')
                     <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-5">
                         @forelse ($books as $book)
-                            @php $p = $book->discount_price ?? $book->price; @endphp
-                            @php $coverUrl = \Illuminate\Support\Facades\Route::has('books.show') ? route('books.show', $book) : (\Illuminate\Support\Facades\Route::has('book.show') ? route('book.show', $book) : url('/livre/'.$book->id)); @endphp
+                            @php $p = $book->effective_price; @endphp
+                            @php
+                                $slugParam = $book->slug ?? \Illuminate\Support\Str::slug($book->title);
+                                $coverUrl = \Illuminate\Support\Facades\Route::has('books.show')
+                                    ? route('books.show', ['book' => $book, 'slug' => $slugParam])
+                                    : (\Illuminate\Support\Facades\Route::has('book.show')
+                                        ? route('book.show', ['book' => $book, 'slug' => $slugParam])
+                                        : url('/livre/'.$book->id));
+                            @endphp
                             @php
                                 $coverSrc = $book->cover ?? null;
                                 if ($coverSrc) {
@@ -295,8 +302,11 @@
                                     </div>
                                     <div class="mt-auto">
                                         <div class="mt-4 flex items-center justify-center gap-2 text-left">
+                                            @if ((int) $p === 0)
+                                                <span class="md:text-[20px] text-[16px] font-extrabold text-[#419ED1]">Gratuit</span>
+                                            @else
                                                 <span class="md:text-[20px] text-[16px] font-extrabold text-[#419ED1]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
-                                        
+                                            @endif
                                             <span class="text-gray-300">|</span>
                                             <a href="{{ $coverUrl }}" wire:navigate class="text-sm text-[#419ED1] hover:underline">Détails</a>
                                         </div>
@@ -312,8 +322,15 @@
                 @else
                     <div class="mt-6 space-y-4">
                         @forelse ($books as $book)
-                            @php $p = $book->discount_price ?? $book->price; @endphp
-                            @php $coverUrl = \Illuminate\Support\Facades\Route::has('books.show') ? route('books.show', $book) : (\Illuminate\Support\Facades\Route::has('book.show') ? route('book.show', $book) : url('/livre/'.$book->id)); @endphp
+                            @php $p = $book->effective_price; @endphp
+                            @php
+                                $slugParam = $book->slug ?? \Illuminate\Support\Str::slug($book->title);
+                                $coverUrl = \Illuminate\Support\Facades\Route::has('books.show')
+                                    ? route('books.show', ['book' => $book, 'slug' => $slugParam])
+                                    : (\Illuminate\Support\Facades\Route::has('book.show')
+                                        ? route('book.show', ['book' => $book, 'slug' => $slugParam])
+                                        : url('/livre/'.$book->id));
+                            @endphp
                             @php
                                 $coverSrc = $book->cover ?? null;
                                 if ($coverSrc) {
@@ -401,10 +418,14 @@
                                     </div>
                                     <div class="absolute right-0 top-[40%] -translate-y-1/2 text-right pr-3">
                                         <div class="flex items-baseline justify-end gap-2">
-                                            @if (!is_null($book->discount_price) && $book->discount_price < $book->price)
+                                            @if ($p !== 0 && !is_null($book->discount_price) && $book->discount_price < $book->price)
                                                 <span class="text-[16px] font-semibold text-[#282773BF] line-through">{{ number_format((int) $book->price, 0, ',', ' ') }} fcfa</span>
                                             @endif
-                                            <span class="text-[26px] font-bold text-[#282773]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
+                                            @if ((int) $p === 0)
+                                                <span class="text-[26px] font-bold text-[#282773]">Gratuit</span>
+                                            @else
+                                                <span class="text-[26px] font-bold text-[#282773]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
+                                            @endif
                                         </div>
                                     </div>
                                     <div class="absolute right-0 top-[calc(50%+50px)] text-right pr-3">
@@ -417,12 +438,16 @@
                                 </div>
                                 <!-- Bloc mobile: prix + actions -->
                                 <div class="mt-4 md:hidden">
-                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between">
                                         <div class="flex items-baseline gap-2">
-                                            @if (!is_null($book->discount_price) && $book->discount_price < $book->price)
+                                            @if ($p !== 0 && !is_null($book->discount_price) && $book->discount_price < $book->price)
                                                 <span class="text-sm font-medium text-[#282773BF] line-through">{{ number_format((int) $book->price, 0, ',', ' ') }} fcfa</span>
                                             @endif
-                                            <span class="text-xl font-bold text-[#282773]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
+                                            @if ((int) $p === 0)
+                                                <span class="text-xl font-bold text-[#282773]">Gratuit</span>
+                                            @else
+                                                <span class="text-xl font-bold text-[#282773]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
+                                            @endif
                                         </div>
                                         <a href="{{ $coverUrl }}" wire:navigate class="text-sm text-[#419ED1] hover:underline">Détails</a>
                                     </div>

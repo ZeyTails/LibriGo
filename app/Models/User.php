@@ -113,4 +113,12 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
     {
         return $this->hasMany(\App\Models\BookReview::class);
     }
+
+    /**
+     * Books that the user has marked as favorite.
+     */
+    public function favoriteBooks()
+    {
+        return $this->belongsToMany(Book::class, 'favorite_books')->withTimestamps();
+    }
 }

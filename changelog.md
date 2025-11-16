@@ -1,58 +1,59 @@
-## [0.1.5] - 02-11-2025
+## [0.1.6] - 16-11-2025
 
 ### Ajouté
 
-* **Catalogue (Routes, Contrôleurs, UI)**
+* **Pages Produit (Vues)**
 
-  * Routes: `/catalogue` (liste publique) et `/autocomplete/authors` (auto-complétion auteurs, il s'agit d'une API).
-  * Contrôleur: `app/Http/Controllers/CatalogueController.php` — recherche texte (titre/auteur/sous-titre) avec normalisation, filtres multi-valeurs (catégorie, genre, tags, format), auteur (chaîne ou liste), langue, année, fourchettes de prix (prix/discount), tris (titre, auteur, plus récents, prix croissant/décroissant), modes d’affichage liste/grille, pagination configurable (`per_page` avec option "all").
-  * Vue: `resources/views/catalogue.blade.php` — intégration des filtres, bascule liste/grille, tris, sélecteur d’affichage.
-  * Partials: `resources/views/partials/catalogue-filters.blade.php` — filtres responsives et persistants.
-  * Pagination: `resources/views/vendor/pagination/catalogue.blade.php` — pagination mobile simplifiée + pagination numérique desktop.
+  * `resources/views/books/show-physical.blade.php` — page produit papier, design mobile-first (alignement prix + sélecteur, badges, CTA).
+  * `resources/views/books/show-digital.blade.php` — page produit numérique, responsive mobile (prix + actions sur une ligne, onglets, section Produit adaptée).
 
-* **Avis & Notes (DB + Contrôleur)**
+* **Avis & Notes (Livewire)**
 
-  * Migration: `database/migrations/2025_10_30_000400_create_book_reviews_table.php` (table `book_reviews`, clé unique `book_id`+`user_id`, cascade sur suppression, index sur note).
-  * Migration: `database/migrations/2025_10_30_000401_add_rating_columns_to_books_table.php` (colonnes `ratings_count`, `ratings_sum`, `avg_rating` sur `books`).
-  * Modèle: `app/Models/BookReview.php` (squelette du modèle des avis).
-  * Contrôleur: `app/Http/Controllers/BookReviewController.php` — création/mise à jour/suppression d’avis avec recomputation atomique des agrégats (`ratings_*`, `avg_rating`).
-  * Routes protégées: `POST /books/{book}/review`, `DELETE /books/{book}/review`.
+  * `app/Livewire/BookReviews.php` — composant Livewire (création/mise à jour/suppression d’avis, calcul de la distribution, pagination).
+  * `resources/views/livewire/book-reviews.blade.php` — interface avis (2 colonnes desktop, 1 colonne mobile avec séparateurs, conservation des retours à la ligne).
 
-* **Catalogue (Modèles, Fabriques, Seeders)**
+* **Favoris**
 
-  * Modèles: `app/Models/Book.php` (relations catégorie/genre/avis, casts), `app/Models/Category.php`, `app/Models/Genre.php`, `app/Models/GenreGroup.php`.
-  * Fabriques: `database/factories/BookFactory.php` (jeux de données réalistes: prix, rabais, tags, couverture Picsum, notes synthétiques), `GenreFactory.php`, `CategoryFactory.php`.
-  * Seeders: `database/seeders/BookSeeder.php` (nombre via `SEED_BOOKS`), `GenreGroupSeeder.php` (groupes et mappage des genres).
-  * Migration: `database/migrations/2025_10_29_000300_create_genre_groups_table.php` (table `genre_groups` + FK optionnelle `genres.genre_group_id`).
+  * `app/Livewire/ToggleFavorite.php` — composant Livewire pour ajouter/retirer un favori.
+  * `resources/views/livewire/toggle-favorite.blade.php` — bouton coeur + popover invité.
+  * `app/Http/Controllers/FavoriteController.php` — endpoints d’ajout/suppression (si exposés).
+  * Migration: `database/migrations/2025_11_04_000600_create_favorite_books_table.php`.
 
-* **Navigation & UX**
+* **Modèles & Enum complémentaires**
 
-  * `resources/views/layouts/navigation.blade.php` — ajout du lien Catalogue, toggle de recherche, améliorations mobile, cohérence Livewire SPA.
+  * `app/Enums/LicenceEnum.php` — types de licences numériques (DRM/NoDRM).
+  * `app/Models/DigitalBook.php`, `app/Models/PhysicalBook.php` — modèles dédiés.
+  * Fabriques: `database/factories/DigitalBookFactory.php`, `database/factories/PhysicalBookFactory.php`.
+  * Migration: `database/migrations/2025_11_13_000700_add_licence_to_digital_books_table.php`.
+  * Migration: `database/migrations/2025_11_02_000500_add_slug_to_books_table.php`.
+
+* **Contrôleurs**
+
+  * `app/Http/Controllers/BookController.php` — contrôleur de page produit (créé).
 
 ### Modifié
 
-* **Schéma & Données**
+* **UI/UX — Produit (papier + numérique)**
 
-  * Ajustements des migrations: `create_teachers_table.php`, `create_books_table.php`, `create_physical_books_table.php`, `create_digital_books_table.php` pour alignement avec les nouvelles entités/colonnes.
-  * `database/seeders/DatabaseSeeder.php` — appel des nouveaux seeders (`GenreGroupSeeder`, `BookSeeder`).
+  * Entêtes: regroupement note + étoiles + favoris + copie sur une même ligne, icônes alignés à droite en mobile.
+  * Prix/actions: sur mobile, alignement sur une seule ligne, CTA principal en pleine largeur en dessous (papier), tailles adaptées.
+  * Section “Produit”: grille 2 colonnes en mobile (libellés/valeurs), `break-words`, `text-right md:text-left`, largeur `w-full md:w-[60%]`.
+  * Onglets: espacements `gap-6 sm:gap-[100px]`, textes `text-[16px] sm:text-[18px]`.
+  * Titres: `text-[20px] sm:text-[24px]` pour une meilleure proportion en mobile.
 
-* **Routes**
+* **Commentaires (Livewire)**
 
-  * `routes/web.php` — ajout des routes Catalogue, auto-complétion auteurs et endpoints Avis; maintien des routes d’onboarding et des previews d’erreurs.
+  * Rendu mobile: 1 colonne (Note/Distribution, Formulaire, Liste) avec séparateurs (`divide-y`), desktop conservé en 2 colonnes.
+  * Texte des avis: support des retours à la ligne
 
-* **UI / Styles / Build**
+* **Contrôleurs & Modèles**
 
-  * `resources/css/app.css` — styles complémentaires pour le Catalogue et la navigation.
-  * `tailwind.config.js` — ajustements pour nouvelles vues/composants.
+  * `app/Http/Controllers/BookReviewController.php`, `app/Http/Controllers/CatalogueController.php` — ajustements.
+  * `routes/web.php` — intégration des routes associées (produit/avis/favoris).
+  * `app/Models/Book.php`, `app/Models/BookReview.php`, `app/Models/User.php` — mises à jour liées aux avis/favoris/slug.
+  * `database/factories/BookFactory.php` — cohérence avec nouveaux champs.
 
-* **Dépendances / Divers**
+* **Layout / Vues partagées**
 
-  * `composer.json` / `composer.lock` — mise à jour de dépendances.
-  * `app/Models/User.php` — ajustements mineurs.
-
-### Supprimé
-
-* **Migration obsolète**
-
-  * `database/migrations/2025_10_18_000001_add_matricule_to_teachers_table.php` — retirée.
-
+  * `resources/views/accueil.blade.php`, `resources/views/catalogue.blade.php`, `resources/views/errors/404.blade.php` — retouches UI.
+  * Layouts: `resources/views/layouts/{app,guest,plain}.blade.php`, `resources/views/layouts/navigation.blade.php`, `resources/views/layouts/footer.blade.php` — améliorations responsives et intégrations.

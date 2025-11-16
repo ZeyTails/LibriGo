@@ -1,11 +1,11 @@
-{{-- NAV UNIFIÉ: Mobile, Tablette et Desktop avec transitions --}}
+{{-- Menu unique pour mobile, tablette et ordi, avec de jolies transitions --}}
 <nav class="bg-white border-b border-gray-200 sticky top-0 z-50">
     <div
         class="w-full px-4 md:px-6 lg:px-[130px] py-3 md:py-4 lg:py-[20px] min-h-[64px] md:min-h-[72px] lg:min-h-[72px] transition-all duration-200 ease-out">
         <div class="grid grid-cols-[max-content_1fr_max-content] items-center">
-            <!-- Colonne gauche: Burger (mobile) + Logo (md+) -->
+            <!-- À gauche : bouton menu (mobile) + logo (md+) -->
             <div class="flex items-center gap-2">
-                <!-- Burger uniquement mobile -->
+                <!-- Bouton burger juste sur mobile -->
                 <button id="navBurger"
                     class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg hover:bg-gray-50"
                     aria-controls="mobileMenu" aria-expanded="false">
@@ -15,22 +15,22 @@
                     </svg>
                 </button>
 
-                <!-- Logo à gauche pour md+ -->
+                <!-- Logo à gauche dès md+ -->
                 <a href="{{ url('/') }}" wire:navigate class="hidden md:block select-none">
                     <img src="{{ asset('storage/img/Librigo.svg') }}" alt="LibriGo"
                         class="w-[120px] lg:w-[140px] h-auto object-contain" loading="lazy" />
                 </a>
             </div>
 
-            <!-- Colonne centre: Logo (mobile) puis Liens (md+) -->
+            <!-- Au centre : logo (mobile) puis liens (md+) -->
             <div class="flex items-center justify-center">
-                <!-- Logo centré pour mobile uniquement -->
+                <!-- Logo centré, seulement sur mobile -->
                 <a href="{{ url('/') }}" wire:navigate class="md:hidden block">
                     <img src="{{ asset('storage/img/Librigo.svg') }}" alt="LibriGo"
                         class="h-6 w-auto object-contain select-none">
                 </a>
 
-                <!-- Liens principaux pour md+ -->
+                <!-- Les liens principaux à partir de md+ -->
                 <div class="hidden md:flex items-center gap-6 lg:gap-[60px] transition-all duration-200 ease-out">
                     @php
                         $links = [
@@ -50,7 +50,7 @@
                 </div>
             </div>
 
-            <!-- Colonne droite: Icônes (mobile+), Dropdown (md+) -->
+            <!-- À droite : icônes (mobile+) et menu compte (md+) -->
             <div class="flex items-center justify-end gap-4 md:gap-6 lg:gap-[60px] transition-all duration-200 ease-out">
                 <button id="searchToggle" type="button" class="p-2 rounded-lg hover:bg-gray-50" aria-label="Recherche" aria-expanded="false">
                     <img src="{{ asset('storage/img/Search.svg') }}" alt="search" class="w-5 h-5 object-contain" />
@@ -64,7 +64,7 @@
                     @endif
                 </a>
 
-                <!-- Dropdown utilisateur (md+) -->
+                <!-- Menu utilisateur (md+) -->
                 <div class="hidden md:flex">
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">
@@ -122,7 +122,7 @@
     </div>
 
     {{-- Menu déroulant mobile --}}
-    <div id="mobileMenu" class="border-t border-gray-200 md:hidden">
+    <div id="mobileMenu" class="absolute inset-x-0 top-full z-50 bg-white border-t border-gray-200 shadow-lg md:hidden hidden">
         <div class="px-4 py-3 space-y-1">
             @php
                 $linksMobile = [
@@ -189,19 +189,29 @@
             expanded ? closeMenu() : openMenu();
         });
 
-        // Close with a small fold animation when clicking a link
+        // Fermer au clic en dehors du menu ou du bouton
+        document.addEventListener('click', (e) => {
+            const expanded = btn.getAttribute('aria-expanded') === 'true';
+            if (!expanded) return;
+            const t = e.target;
+            if (!panel.contains(t) && !btn.contains(t)) {
+                closeMenu();
+            }
+        });
+
+        // On ferme en douceur quand on clique un lien
         panel.querySelectorAll('a').forEach((a) => {
             a.addEventListener('click', () => {
                 closeMenu();
             });
         });
 
-        // Ensure closed after Livewire SPA navigation completes
+        // S'assurer que c'est bien fermé après la nav Livewire
         window.addEventListener('livewire:navigated', closeMenu, { passive: true });
         document.addEventListener('livewire:navigated', closeMenu, { passive: true });
     })();
     
-    // Contrôleur du panneau de recherche
+    // Gestion du panneau de recherche
     (function () {
         const toggleBtn = document.getElementById('searchToggle');
         const panel = document.getElementById('searchPanel');
@@ -274,4 +284,8 @@
 .animate-bounce-in {
   animation: librigo-bounce-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+</style>
+<style>
+/* Rendre le menu mobile overlay sans décaler le contenu */
+#mobileMenu.open { display: block; }
 </style>

@@ -14,7 +14,17 @@ class BookReviewController extends Controller
         $data = $request->validate([
             'rating' => ['required','integer','min:1','max:5'],
             'comment' => ['nullable','string'],
+        ], [
+            'rating.required' => 'Veuillez mettre une note.',
+            'rating.min' => 'Veuillez mettre une note.',
+            'rating.integer' => 'Veuillez mettre une note.',
         ]);
+
+        // Normaliser les commentaires vides (espaces uniquement)
+        if (array_key_exists('comment', $data)) {
+            $trimmed = trim((string) $data['comment']);
+            $data['comment'] = $trimmed === '' ? null : $trimmed;
+        }
 
         $userId = $request->user()->id;
 
@@ -44,6 +54,30 @@ class BookReviewController extends Controller
             $book->save();
         });
 
+        if ($request->expectsJson()) {
+            $review = BookReview::where('book_id', $book->id)
+                ->where('user_id', $userId)
+                ->with('user')
+                ->first();
+
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'Votre avis a été enregistré.',
+                'review' => $review ? [
+                    'id' => $review->id,
+                    'rating' => (int) $review->rating,
+                    'comment' => $review->comment,
+                    'user_name' => $review->user?->full_name ?? ($review->user?->username ?? 'Utilisateur'),
+                    'created_at' => optional($review->created_at)->diffForHumans(),
+                    'updated' => ($review->updated_at && $review->updated_at != $review->created_at),
+                ] : null,
+                'book' => [
+                    'avg_rating' => $book->avg_rating,
+                    'ratings_count' => (int) $book->ratings_count,
+                ],
+            ]);
+        }
+
         return back()->with('success', 'Votre avis a été enregistré.');
     }
 
@@ -65,6 +99,17 @@ class BookReviewController extends Controller
                 : null;
             $book->save();
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'Votre avis a été supprimé.',
+                'book' => [
+                    'avg_rating' => $book->avg_rating,
+                    'ratings_count' => (int) $book->ratings_count,
+                ],
+            ]);
+        }
 
         return back()->with('success', 'Votre avis a été supprimé.');
     }
