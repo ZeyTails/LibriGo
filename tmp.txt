@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Book;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class CartController extends Controller
+{
+    public function index()
+    {
+        $items = session('cart.items', []);
+        $countDays = 0;
+        $total = 0;
+        foreach ($items as $it) {
+            $countDays += (int) ($it['quantity'] ?? 0);
+            $total += (int) ($it['unit_price'] ?? 0);
+        }
+        $books = is_array($items) ? count($items) : 0;
+        session(['cart.count' => $books, 'cart.amount' => $total]);
+
+        return view('panier', [
+            'items' => $items,
+            'count' => $books,
+            'total' => $total,
+        ]);
+    }
+
+    public function add(Request $request)
+    {
+        $data = $request->validate([
+            'book_id' => ['required', 'integer', 'exists:books,id'],
+            'quantity' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $qty = max(1, (int) ($data['quantity'] ?? 1));
+
+        $book = Book::findOrFail($data['book_id']);
+        $unitPrice = (int) ($book->discount_price ?? $book->price ?? 0);
+
