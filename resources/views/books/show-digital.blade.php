@@ -15,6 +15,15 @@
             @php
                 $slugParam = $book->slug ?? \Illuminate\Support\Str::slug($book->title);
                 $selfUrl = route('books.show', ['book' => $book->id, 'slug' => $slugParam]);
+                $readerUrl = $book->digital && $book->digital->file_path ? route('books.reader', ['book' => $book->id]) : null;
+                $downloadUrl = null;
+                if ($book->digital && $book->digital->file_path && $book->digital->licence === \App\Enums\LicenceEnum::NoDRM) {
+                    $downloadUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                        'books.download',
+                        now()->addMinutes(10),
+                        ['book' => $book->id]
+                    );
+                }
                 $coverSrc = $book->cover ?? null;
                 if ($coverSrc) {
                     if (\Illuminate\Support\Str::startsWith($coverSrc, ['http://', 'https://'])) {
@@ -200,15 +209,42 @@
                             <!-- Actions selon licence et abonnement -->
                             <div class="flex items-center gap-3 sm:gap-4">
                                 @if ($licence === \App\Enums\LicenceEnum::NoDRM)
-                                <button type="button"
-                                        class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">Télécharger</button>
-                                    <button type="button"
-                                        class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">Lire</button>
+                                    @if ($downloadUrl)
+                                        <a href="{{ $downloadUrl }}"
+                                            class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">
+                                            Télécharger
+                                        </a>
+                                    @else
+                                        <button type="button" disabled
+                                            class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium opacity-60 cursor-not-allowed">
+                                            Télécharger
+                                        </button>
+                                    @endif
+                                    @if ($readerUrl)
+                                        <a href="{{ $readerUrl }}"
+                                            class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                            Lire
+                                        </a>
+                                    @else
+                                        <button type="button" disabled
+                                            class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium opacity-60 cursor-not-allowed">
+                                            Lire
+                                        </button>
+                                    @endif
                                 @elseif ($hasActiveSubscription)
                                     <button type="button"
                                         class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">Acheter</button>
-                                    <button type="button"
-                                        class="px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">Lire</button>
+                                    @if ($readerUrl)
+                                        <a href="{{ $readerUrl }}"
+                                            class="px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                            Lire
+                                        </a>
+                                    @else
+                                        <button type="button" disabled
+                                            class="px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium opacity-60 cursor-not-allowed">
+                                            Lire
+                                        </button>
+                                    @endif
                                 @else
                                     <button type="button"
                                         class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">Acheter</button>

@@ -102,7 +102,7 @@
 
     <!-- Panneau de recherche (absolu sous la barre) -->
     <div class="relative">
-        <div id="searchPanel" class="absolute right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto top-0 translate-y-2 md:translate-y-3 z-40 w-[min(92vw,480px)] md:w-[640px] lg:w-[720px] shadow-lg rounded-xl border border-gray-200 bg-white p-2 md:p-3
+        <div id="searchPanel" class="absolute right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto top-0 translate-y-2 md:translate-y-3 z-40 w-[min(92vw,480px)] md:w-[640px] lg:w-[720px] shadow-lg rounded-xl border border-gray-200 bg-white p-[6px] md:p-[6px]
             opacity-0 scale-95 pointer-events-none origin-top-right md:origin-top transition transform duration-200 ease-out">
             <div id="searchPanelInner" class="origin-top">
                 <form id="searchForm" action="{{ route('catalogue') }}" method="GET" class="flex items-center gap-2">
@@ -264,10 +264,22 @@
             if (e.key === 'Escape' && isOpen()) close();
         });
 
-        // Soumission: redirection GET vers le catalogue
+        // Soumission: navigation SPA vers le catalogue (évite le refresh)
         form.addEventListener('submit', (e) => {
-            // Laisser le submit natif gérer la navigation
-            close();
+            e.preventDefault();
+            try {
+                const fd = new FormData(form);
+                const params = new URLSearchParams(fd);
+                const url = form.action + (params.toString() ? ('?' + params.toString()) : '');
+                if (window.Livewire && typeof window.Livewire.navigate === 'function') {
+                    window.Livewire.navigate(url);
+                } else {
+                    // Fallback: navigation classique si Livewire.navigate indisponible
+                    window.location.assign(url);
+                }
+            } finally {
+                close();
+            }
         });
 
         // Fermer après navigation SPA Livewire

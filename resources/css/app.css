@@ -87,3 +87,46 @@
 .no-arrow::-ms-expand {
   display: none;
 }
+
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  line-height: 1;
+  pointer-events: auto;
+  user-select: text;
+}
+.pdf-text-layer > span {
+  color: transparent;
+  position: absolute;
+  transform-origin: 0% 0%;
+  white-space: pre;
+  cursor: text;
+}
+.pdf-text-layer > span::selection {
+  background: rgba(65, 158, 209, 0.35);
+}
+.pdf-text-layer .endOfContent {
+  display: none;
+}
+
+.toolbar-label {
+  display: none;
+}
+.reader-fullscreen .toolbar-label {
+  display: inline;
+}
+
+.reader-ui-hidden {
+  opacity: 0;
+  pointer-events: none;
+  max-height: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden;
+  border-width: 0;
+  transform: translateY(-110%);
+}
+#readerFooter.reader-ui-hidden {
+  transform: translateY(110%);
+}

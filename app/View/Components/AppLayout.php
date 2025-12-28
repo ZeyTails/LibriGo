@@ -7,6 +7,13 @@ use Illuminate\View\View;
 
 class AppLayout extends Component
 {
+    public function __construct(
+        public bool $showNavigation = true,
+        public bool $showFooter = true,
+        public bool $fullWidthHeader = false,
+    ) {
+    }
+
     /**
      * Get the view / contents that represents the component.
      */

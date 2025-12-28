@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,14 @@ class LoginRequest extends FormRequest
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
+
+        // Si l'utilisateur s'est inscrit via Google, empêcher la connexion par mot de passe
+        $user = User::where('email', $this->string('email'))->first();
+        if ($user && $user->provider === 'google') {
+            throw ValidationException::withMessages([
+                'email' => 'Ce compte est lié à Google. Veuillez vous connecter avec Google.',
+            ]);
+        }
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());

@@ -1,6 +1,6 @@
 <footer class="bg-white">
     {{-- 1350px --}}
-    <div class="mx-auto w-full xl:max-w-[1218px] 2xl:max-w-[1500px] px-4 sm:px-6 lg:px-8 2xl:px-0">
+    <div class="mx-auto w-full xl:max-w-[1218px] 2xl:max-w-[1350px] px-4 sm:px-6 lg:px-8 2xl:px-0">
         <!-- Petite ligne de séparation en haut -->
         <div class="w-full h-px bg-[#d9d9d9] mt-[20px]"></div>
 

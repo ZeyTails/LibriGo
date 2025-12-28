@@ -17,7 +17,7 @@
         <!-- Polices : on utilise Outfit en local depuis app.css -->
 
         <!-- Scripts -->
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/reader.js'])
         @livewireStyles
     </head>
     <body class="font-sans antialiased">
@@ -25,15 +25,23 @@
             <div id="lwProgress"></div>
         @endpersist
         <div class="min-h-screen bg-gray-100">
-            @include('layouts.navigation')
+            @if (($showNavigation ?? true))
+                @include('layouts.navigation')
+            @endif
 
             <!-- En-tête de la page -->
             @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                @if (($fullWidthHeader ?? false))
+                    <header class="bg-white shadow">
                         {{ $header }}
-                    </div>
-                </header>
+                    </header>
+                @else
+                    <header class="bg-white shadow">
+                        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                            {{ $header }}
+                        </div>
+                    </header>
+                @endif
             @endisset
 
             <!-- Contenu de la page -->
@@ -41,7 +49,9 @@
                 {{ $slot }}
             </main>
         </div>
-        @include('layouts.footer')
+        @if (($showFooter ?? true))
+            @include('layouts.footer')
+        @endif
         @livewireScripts
     </body>
 </html>

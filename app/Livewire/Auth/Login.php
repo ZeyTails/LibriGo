@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -65,6 +66,15 @@ class Login extends Component
             'email' => 'adresse e‑mail',
             'password' => 'mot de passe',
         ]);
+
+        // Empêcher la connexion par mot de passe si le compte est lié à Google
+        $existing = User::where('email', $this->email)->first();
+        if ($existing && $existing->provider === 'google') {
+            $this->authError = 'Ce compte est lié à Google. Veuillez vous connecter avec Google.';
+            // Rester à l'étape 2 pour afficher l'erreur clairement
+            $this->step = 2;
+            return;
+        }
 
         if (! Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
             $this->authError = __('auth.failed');

@@ -23,6 +23,7 @@ class CatalogueController extends Controller
         // Join with digital_books to treat NoDRM as free in filters/sorts
         $query = Book::query()
             ->with(['category', 'genre', 'digital'])
+            ->withCount('favoritedBy') // for popularity sort
             ->leftJoin('digital_books as db', 'db.book_id', '=', 'books.id')
             ->select('books.*');
 
@@ -96,6 +97,11 @@ class CatalogueController extends Controller
             $max = (int) $maxRaw;
             $query->whereRaw("{$effectivePriceExpr} <= ?", [$max]);
         }
+        // Promo only (discount price strictly lower than base price)
+        if ((int) $request->query('promo', 0) === 1) {
+            $query->whereNotNull('discount_price')
+                ->whereColumn('discount_price', '<', 'price');
+        }
         if ($year = $request->query('year')) {
             $query->whereYear('publication_date', $year);
         }
@@ -118,6 +124,13 @@ class CatalogueController extends Controller
                 break;
             case 'price_desc':
                 $query->orderByRaw("{$effectivePriceExpr} desc");
+                break;
+            case 'popular':
+                $query->orderByDesc('favorited_by_count');
+                break;
+            case 'rating_desc':
+            case 'rating':
+                $query->orderByDesc('avg_rating')->orderByDesc('ratings_count');
                 break;
             default:
                 $query->latest('id');

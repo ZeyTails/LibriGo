@@ -101,3 +101,70 @@ import './bootstrap';
     document.addEventListener('livewire:init', bind, { once: true });
     document.addEventListener('livewire:load', bind, { once: true });
 })();
+
+// Bind mini filter panel on hero search (Accueil)
+(function () {
+    const bindHeroFilters = () => {
+        const btn = document.getElementById('heroFilterBtn');
+        const panel = document.getElementById('heroFilterPanel');
+        const form = document.getElementById('heroFilterForm');
+        const search = document.getElementById('heroSearchInput');
+        if (!btn || !panel || !form) return;
+        if (btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+
+        const open = () => {
+            btn.setAttribute('aria-expanded', 'true');
+            panel.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+            panel.classList.add('opacity-100', 'scale-100');
+        };
+        const close = () => {
+            btn.setAttribute('aria-expanded', 'false');
+            panel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+            panel.classList.remove('opacity-100', 'scale-100');
+        };
+        const isOpen = () => btn.getAttribute('aria-expanded') === 'true';
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            isOpen() ? close() : open();
+        });
+        document.addEventListener('click', (e) => {
+            if (!isOpen()) return;
+            const t = e.target;
+            if (!panel.contains(t) && !btn.contains(t)) close();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isOpen()) close();
+        });
+
+        const resetBtn = document.getElementById('heroFilterReset');
+        resetBtn && resetBtn.addEventListener('click', (e) => { e.preventDefault(); form.reset(); });
+
+        form.addEventListener('submit', (e) => {
+            const hiddenQ = form.querySelector('input[name="q"]');
+            if (hiddenQ) hiddenQ.value = (search?.value || '').trim();
+            e.preventDefault();
+            const fd = new FormData(form);
+            const params = new URLSearchParams(fd);
+            const url = form.action + (params.toString() ? ('?' + params.toString()) : '');
+            if (window.Livewire && typeof window.Livewire.navigate === 'function') {
+                window.Livewire.navigate(url);
+            } else {
+                window.location.assign(url);
+            }
+            close();
+        });
+    };
+
+    const run = () => {
+        try { bindHeroFilters(); } catch (_) { /* noop */ }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', run, { once: true });
+    } else {
+        run();
+    }
+    window.addEventListener('livewire:navigated', run);
+})();

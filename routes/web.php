@@ -7,12 +7,12 @@ use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\BookReviewController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookAccessController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\ReadingProgressController;
 use App\Mail\TestMail;
 
-Route::get('/', function () {
-    return view('accueil');
-})->name('accueil');
+Route::get('/', \App\Livewire\Accueil::class)->name('accueil');
 
 // Catalogue public
 Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue');
@@ -20,6 +20,18 @@ Route::get('/autocomplete/authors', [CatalogueController::class, 'authorsAutocom
 
 // Détails produit (livre) avec URL id+slug
 Route::get('/livre/{book}-{slug}', [BookController::class, 'show'])->where(['book' => '[0-9]+'])->name('books.show');
+// Lecteur protégé + flux de téléchargement signé
+Route::get('/livre/{book}/lire', [BookAccessController::class, 'reader'])
+    ->where(['book' => '[0-9]+'])
+    ->name('books.reader');
+Route::get('/livre/{book}/stream', [BookAccessController::class, 'stream'])
+    ->where(['book' => '[0-9]+'])
+    ->middleware('signed')
+    ->name('books.stream');
+Route::get('/livre/{book}/download', [BookAccessController::class, 'download'])
+    ->where(['book' => '[0-9]+'])
+    ->middleware('signed')
+    ->name('books.download');
 
 // Tableau de bord (authentifié)
 Route::get('/dashboard', function () {
@@ -38,6 +50,14 @@ Route::middleware('auth')->group(function () {
     // Favoris
     Route::post('/books/{book}/favorite', [FavoriteController::class, 'store'])->name('books.favorite.store');
     Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy'])->name('books.favorite.destroy');
+
+    // Progression de lecture
+    Route::get('/books/{book}/progress', [ReadingProgressController::class, 'show'])
+        ->whereNumber('book')
+        ->name('books.progress.show');
+    Route::post('/books/{book}/progress', [ReadingProgressController::class, 'store'])
+        ->whereNumber('book')
+        ->name('books.progress.store');
 });
 
 Route::get('auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');
