@@ -27,7 +27,7 @@
                     <div class="font-medium text-[#E84C64]">Connexion requise</div>
                     <p class="mt-1">Connectez-vous pour ajouter ce livre à vos favoris.</p>
                     <div class="mt-2">
-                        <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-[#282773] hover:underline">
+                    <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="inline-flex items-center gap-1 text-[#282773] hover:underline">
                             Se connecter
                             <x-heroicon-o-arrow-right class="w-4 h-4" />
                         </a>

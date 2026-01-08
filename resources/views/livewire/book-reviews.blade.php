@@ -100,7 +100,7 @@
                     <div class="rounded-xl bg-white border md:mt-[15%] border-[#E5E7EB] p-4">
                         <div class="text-[14px] text-[#282773BF]">Connectez-vous pour noter et commenter ce livre.</div>
                         <div class="mt-2">
-                            <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-[#282773] hover:underline text-[14px]">
+                            <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="inline-flex items-center gap-1 text-[#282773] hover:underline text-[14px]">
                                 Se connecter
                                 <x-heroicon-o-arrow-right class="w-4 h-4" />
                             </a>

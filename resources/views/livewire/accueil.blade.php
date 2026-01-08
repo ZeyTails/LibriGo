@@ -1,4 +1,13 @@
-﻿<div class="-mt-10">
+﻿@php
+    $cartLookup = [];
+    foreach ((array) session('cart.items', []) as $row) {
+        $key = (($row['type'] ?? '') . '-' . ($row['book_id'] ?? '')) ?? null;
+        if ($key) {
+            $cartLookup[$key] = true;
+        }
+    }
+@endphp
+<div class="-mt-10">
 <section class="relative w-full" style="height:520px">
     <img src="{{ asset('storage/img/hero.jpg') }}" alt="" aria-hidden="true" role="presentation"
         class="absolute inset-0 w-full h-full object-cover" draggable="false" loading="eager" fetchpriority="high"
@@ -270,6 +279,15 @@
                                         $recCover = asset('storage/' . $recCover);
                                     }
                                 }
+                                $recType = in_array(strtolower((string) $rec->edition_type), ['physique', 'physical', 'papier']) ? 'physical' : 'digital';
+                                $recDefaultDays = $recType === 'physical' ? 3 : 0;
+                                $recInCart = !empty($cartLookup["{$recType}-{$rec->id}"]);
+                                $recIsFree = (int) $recPrice === 0;
+                                $recReaderUrl = null;
+                                if ($recIsFree && $recType === 'digital' && $rec->digital && !empty($rec->digital->file_path) && \Illuminate\Support\Facades\Route::has('books.reader')) {
+                                    $recReaderUrl = route('books.reader', ['book' => $rec->id]);
+                                }
+                                $recReaderLink = $recReaderUrl ?? $recUrl;
                             @endphp
                             <article
                                 class="flex gap-[25px]  w-[367px]">
@@ -315,10 +333,39 @@
                                         @endif
                                     </div>
 
-                                    <a href=""
-                                       class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
-                                        Ajouter au panier
-                                    </a>
+                                    @php
+                                        $recOwned = ($recType === 'digital') && !empty($ownedDigitalIds ?? []) && in_array($rec->id, $ownedDigitalIds);
+                                        $recActivePhysical = ($recType === 'physical') && !empty($activePhysicalIds ?? []) && in_array($rec->id, $activePhysicalIds);
+                                        $recOutOfStock = ($recType === 'physical') && (($rec->physical->copies_available ?? 0) <= 0);
+                                    @endphp
+
+                                    @if ($recOwned)
+                                        <a href="{{ $recReaderLink }}" wire:navigate
+                                            class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                            Lire le livre
+                                        </a>
+                                    @elseif ($recActivePhysical)
+                                        <button type="button" disabled
+                                            class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-gray-300 text-white text-[14px] sm:text-[14px] font-medium cursor-not-allowed">
+                                            Déjà en location
+                                        </button>
+                                    @elseif ($recOutOfStock)
+                                        <button type="button" disabled
+                                            class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-gray-300 text-white text-[14px] sm:text-[14px] font-medium cursor-not-allowed">
+                                            Indisponible
+                                        </button>
+                                    @elseif ($recIsFree)
+                                        <a href="{{ $recReaderLink }}" wire:navigate
+                                            class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                            Lire le livre
+                                        </a>
+                                    @else
+                                        <button type="button" data-cart-book-id="{{ $rec->id }}" data-cart-type="{{ $recType }}" data-cart-days="{{ $recDefaultDays }}"
+                                           data-cart-in="{{ $recInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                           class="js-add-to-cart mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                            {{ $recInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                        </button>
+                                    @endif
                                 </div>
                             </article>
                         @endforeach

@@ -55,14 +55,7 @@
                 <button id="searchToggle" type="button" class="p-2 rounded-lg hover:bg-gray-50" aria-label="Recherche" aria-expanded="false">
                     <img src="{{ asset('storage/img/Search.svg') }}" alt="search" class="w-5 h-5 object-contain" />
                 </button>
-                <a href="{{ url('/panier') }}" wire:navigate class="relative p-2 rounded-lg hover:bg-gray-50" aria-label="Panier">
-                    <img src="{{ asset('storage/img/cart.svg') }}" alt="cart" class="w-5 h-5 object-contain" />
-                    @php $cartCount = session('cart.count', 0); @endphp
-                    @if ($cartCount > 0)
-                        <span
-                            class="absolute -top-1.5 -right-2 inline-flex items-center justify-center text-[10px] leading-none font-medium text-white bg-[#F59E0B] rounded-full w-4 h-4">{{ $cartCount }}</span>
-                    @endif
-                </a>
+                <livewire:cart-badge />
 
                 <!-- Menu utilisateur (md+) -->
                 <div class="hidden md:flex">
@@ -86,7 +79,7 @@
                                 </form>
                             @endauth
                             @guest
-                                <x-dropdown-link :href="route('login')" wire:navigate>
+                                <x-dropdown-link :href="route('login', ['redirect' => request()->fullUrl()])" wire:navigate>
                                     {{ __('Se connecter') }}
                                 </x-dropdown-link>
                                 <x-dropdown-link :href="route('register')" wire:navigate>
@@ -157,7 +150,7 @@
                     </form>
                 @endauth
                 @guest
-                    <a href="{{ route('login') }}" wire:navigate class="block px-3 py-3 text-[16px] font-medium hover:bg-gray-50">
+                    <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" wire:navigate class="block px-3 py-3 text-[16px] font-medium hover:bg-gray-50">
                         Se connecter
                     </a>
                     <a href="{{ route('register') }}" wire:navigate class="block px-3 py-3 text-[16px] font-medium hover:bg-gray-50">

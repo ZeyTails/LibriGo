@@ -1,4 +1,13 @@
 <x-app-layout>
+    @php
+        $cartLookup = [];
+        foreach ((array) session('cart.items', []) as $row) {
+            $key = (($row['type'] ?? '') . '-' . ($row['book_id'] ?? '')) ?? null;
+            if ($key) {
+                $cartLookup[$key] = true;
+            }
+        }
+    @endphp
     <div class="bg-white">
         <section class="max-w-[106rem] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
             <!-- Fil d'Ariane -->
@@ -262,6 +271,16 @@
                                         $coverSrc = asset('storage/'.$coverSrc);
                                     }
                                 }
+                                $edition = strtolower((string) $book->edition_type);
+                                $type = in_array($edition, ['physique', 'physical', 'papier']) ? 'physical' : 'digital';
+                                $defaultDays = $type === 'physical' ? 3 : 0;
+                                $inCart = !empty($cartLookup["{$type}-{$book->id}"]);
+                                $isFree = (int) $p === 0;
+                                $readerUrl = null;
+                                if ($type === 'digital' && $book->digital && !empty($book->digital->file_path) && \Illuminate\Support\Facades\Route::has('books.reader')) {
+                                    $readerUrl = route('books.reader', ['book' => $book->id]);
+                                }
+                                $readerLink = $readerUrl ?? $coverUrl;
                             @endphp
                             <div class="group border rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
                             <a href="{{ $coverUrl }}" wire:navigate class="block relative">
@@ -342,6 +361,16 @@
                                         $coverSrc = asset('storage/'.$coverSrc);
                                     }
                                 }
+                                $edition = strtolower((string) $book->edition_type);
+                                $type = in_array($edition, ['physique', 'physical', 'papier']) ? 'physical' : 'digital';
+                                $defaultDays = $type === 'physical' ? 3 : 0;
+                                $inCart = !empty($cartLookup["{$type}-{$book->id}"]);
+                                $isFree = (int) $p === 0;
+                                $readerUrl = null;
+                                if ($type === 'digital' && $book->digital && !empty($book->digital->file_path) && \Illuminate\Support\Facades\Route::has('books.reader')) {
+                                    $readerUrl = route('books.reader', ['book' => $book->id]);
+                                }
+                                $readerLink = $readerUrl ?? $coverUrl;
                             @endphp
                             <div class="border rounded-xl p-5 sm:p-7 flex flex-col sm:flex-row gap-4 bg-white shadow-sm hover:shadow-md transition-shadow">
                                 <a href="{{ $coverUrl }}" wire:navigate class="block">
@@ -427,10 +456,44 @@
                                                 <span class="text-[26px] font-bold text-[#282773]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
                                             @endif
                                         </div>
+                                        @if (($type === 'digital') && !empty($ownedDigitalIds ?? []) && in_array($book->id, $ownedDigitalIds))
+                                            <div class="mt-1 text-[16px] font-semibold text-[#282773]">Déjà acquis</div>
+                                        @endif
                                     </div>
+                                    @php
+                                        $ownedDigital = ($type === 'digital') && !empty($ownedDigitalIds ?? []) && in_array($book->id, $ownedDigitalIds);
+                                        $activePhysical = ($type === 'physical') && !empty($activePhysicalIds ?? []) && in_array($book->id, $activePhysicalIds);
+                                        $outOfStock = ($type === 'physical') && (($book->physical->copies_available ?? 0) <= 0);
+                                    @endphp
                                     <div class="absolute right-0 top-[calc(50%+50px)] text-right pr-3">
                                         <div class="mt-2 flex items-center gap-4 justify-end">
-                                            <button class="px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] hover:bg-[#2f89bb] whitespace-nowrap">Ajouter au panier</button>
+                                            @if ($ownedDigital)
+                                                <a href="{{ $readerLink ?? $coverUrl }}" wire:navigate
+                                                    class="px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb] whitespace-nowrap">
+                                                    Lire le livre
+                                                </a>
+                                            @elseif ($activePhysical)
+                                                <button type="button" disabled
+                                                    class="px-4 py-2 rounded-[99px] bg-gray-300 text-white text-[16px] font-medium cursor-not-allowed whitespace-nowrap">
+                                                    Déjà en location
+                                                </button>
+                                            @elseif ($outOfStock)
+                                                <button type="button" disabled
+                                                    class="px-4 py-2 rounded-[99px] bg-gray-300 text-white text-[16px] font-medium cursor-not-allowed whitespace-nowrap">
+                                                    Indisponible
+                                                </button>
+                                            @elseif ($isFree)
+                                                <a href="{{ $readerLink }}" wire:navigate
+                                                    class="px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb] whitespace-nowrap">
+                                                    Lire le livre
+                                                </a>
+                                            @else
+                                                <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="{{ $type }}" data-cart-days="{{ $defaultDays }}"
+                                                    data-cart-in="{{ $inCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                                    class="js-add-to-cart px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] hover:bg-[#2f89bb] whitespace-nowrap">
+                                                    {{ $inCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                                </button>
+                                            @endif
                                             <span class="text-gray-400 select-none">|</span>
                                             <a href="{{ $coverUrl }}" wire:navigate class="text-sm text-gray-600 hover:text-gray-900">Détails</a>
                                         </div>
@@ -449,10 +512,32 @@
                                                 <span class="text-xl font-bold text-[#282773]">{{ number_format((int) $p, 0, ',', ' ') }} fcfa</span>
                                             @endif
                                         </div>
+                                        @if (($type === 'digital') && !empty($ownedDigitalIds ?? []) && in_array($book->id, $ownedDigitalIds))
+                                            <div class="text-[13px] font-semibold text-[#1abc9c]">Déjà acquis</div>
+                                        @endif
                                         <a href="{{ $coverUrl }}" wire:navigate class="text-sm text-[#419ED1] hover:underline">Détails</a>
                                     </div>
                                     <div class="mt-3">
-                                        <button class="w-full px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] hover:bg-[#2f89bb]">Ajouter au panier</button>
+                                        @if ($ownedDigital)
+                                            <a href="{{ $readerLink ?? $coverUrl }}" wire:navigate class="w-full block text-center px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                                Lire le livre
+                                            </a>
+                                        @elseif ($activePhysical)
+                                            <button type="button" disabled
+                                                class="w-full px-4 py-2 rounded-[99px] bg-gray-300 text-white text-[16px] font-medium cursor-not-allowed">
+                                                Déjà en location
+                                            </button>
+                                        @elseif ($isFree)
+                                            <a href="{{ $readerLink }}" wire:navigate class="w-full block text-center px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                                Lire le livre
+                                            </a>
+                                        @else
+                                            <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="{{ $type }}" data-cart-days="{{ $defaultDays }}"
+                                                data-cart-in="{{ $inCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                                class="js-add-to-cart w-full px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] hover:bg-[#2f89bb]">
+                                                {{ $inCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                            </button>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

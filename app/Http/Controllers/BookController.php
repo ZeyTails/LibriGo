@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderStatus;
 use App\Models\Book;
+use App\Models\Loan;
+use App\Models\OrderItem;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
@@ -119,7 +122,26 @@ class BookController extends Controller
             $userReview = $book->reviews()->where('user_id', $request->user()->id)->first();
         }
 
+        $physicalRentalsCount = 0;
         if ($book->physical) {
+            $physicalRentalsCount = OrderItem::query()
+                ->where('book_id', $book->id)
+                ->where('type', 'physical')
+                ->whereHas('order', function ($query) {
+                    $query->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                })
+                ->count();
+        }
+
+        if ($book->physical) {
+            $hasActivePhysicalLoan = false;
+            if ($request->user()) {
+                $hasActivePhysicalLoan = Loan::query()
+                    ->where('book_id', $book->id)
+                    ->where('user_id', $request->user()->id)
+                    ->whereNull('returned_at')
+                    ->exists();
+            }
             return view('books.show-physical', [
                 'book' => $book,
                 'recommendations' => $recommendations,
@@ -127,9 +149,22 @@ class BookController extends Controller
                 'ratingDistribution' => $ratingDistribution,
                 'maxDistribution' => $maxDistribution,
                 'userReview' => $userReview,
+                'physicalRentalsCount' => $physicalRentalsCount,
+                'hasActivePhysicalLoan' => $hasActivePhysicalLoan,
             ]);
         }
         if ($book->digital) {
+            $hasDigitalAccess = false;
+            if ($request->user()) {
+                $hasDigitalAccess = OrderItem::query()
+                    ->where('book_id', $book->id)
+                    ->where('type', 'digital')
+                    ->whereHas('order', function ($query) use ($request) {
+                        $query->where('user_id', $request->user()->id)
+                            ->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                    })
+                    ->exists();
+            }
             return view('books.show-digital', [
                 'book' => $book,
                 'recommendations' => $recommendations,
@@ -137,12 +172,21 @@ class BookController extends Controller
                 'ratingDistribution' => $ratingDistribution,
                 'maxDistribution' => $maxDistribution,
                 'userReview' => $userReview,
+                'hasDigitalAccess' => $hasDigitalAccess,
             ]);
         }
 
         // Fallback: decide based on edition_type if available
         $type = strtolower((string) $book->edition_type);
         if (in_array($type, ['physique', 'physical', 'papier'])) {
+            $hasActivePhysicalLoan = false;
+            if ($request->user()) {
+                $hasActivePhysicalLoan = Loan::query()
+                    ->where('book_id', $book->id)
+                    ->where('user_id', $request->user()->id)
+                    ->whereNull('returned_at')
+                    ->exists();
+            }
             return view('books.show-physical', [
                 'book' => $book,
                 'recommendations' => $recommendations,
@@ -150,9 +194,22 @@ class BookController extends Controller
                 'ratingDistribution' => $ratingDistribution,
                 'maxDistribution' => $maxDistribution,
                 'userReview' => $userReview,
+                'physicalRentalsCount' => $physicalRentalsCount,
+                'hasActivePhysicalLoan' => $hasActivePhysicalLoan,
             ]);
         }
         if (in_array($type, ['numerique', 'numérique', 'digital', 'ebook'])) {
+            $hasDigitalAccess = false;
+            if ($request->user()) {
+                $hasDigitalAccess = OrderItem::query()
+                    ->where('book_id', $book->id)
+                    ->where('type', 'digital')
+                    ->whereHas('order', function ($query) use ($request) {
+                        $query->where('user_id', $request->user()->id)
+                            ->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                    })
+                    ->exists();
+            }
             return view('books.show-digital', [
                 'book' => $book,
                 'recommendations' => $recommendations,
@@ -160,6 +217,7 @@ class BookController extends Controller
                 'ratingDistribution' => $ratingDistribution,
                 'maxDistribution' => $maxDistribution,
                 'userReview' => $userReview,
+                'hasDigitalAccess' => $hasDigitalAccess,
             ]);
         }
 
@@ -171,6 +229,7 @@ class BookController extends Controller
             'ratingDistribution' => $ratingDistribution,
             'maxDistribution' => $maxDistribution,
             'userReview' => $userReview,
+            'physicalRentalsCount' => $physicalRentalsCount,
         ]);
     }
 }

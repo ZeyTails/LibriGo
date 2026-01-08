@@ -1,4 +1,13 @@
 <x-app-layout>
+    @php
+        $cartLookup = [];
+        foreach ((array) session('cart.items', []) as $row) {
+            $key = (($row['type'] ?? '') . '-' . ($row['book_id'] ?? '')) ?? null;
+            if ($key) {
+                $cartLookup[$key] = true;
+            }
+        }
+    @endphp
     <div class="bg-white">
         <section class="max-w-[106rem] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
             <!-- Fil d'Ariane -->
@@ -54,6 +63,7 @@
                     $hasDiscount && $book->price > 0 ? round((1 - $book->discount_price / $book->price) * 100) : null;
                 // Licence et abonnement utilisateur (heuristique simple)
                 $licence = optional($book->digital)->licence;
+                $isFree = (int) $price === 0;
                 $hasActiveSubscription = false;
                 if (auth()->check()) {
                     $subs = (array) (auth()->user()->subscriptions ?? []);
@@ -183,32 +193,51 @@
                             <!-- Prix -->
                             <div class="flex items-start gap-3">
                                 <div>
-                                    <div class="text-[22px] font-bold text-[#282773]">
-                                        @if ($licence === \App\Enums\LicenceEnum::NoDRM || (int) $price === 0)
-                                            Gratuit
-                                        @else
-                                            <span>{{ number_format((int) $price, 0, ',', ' ') }}</span>
-                                            fcfa
-                                        @endif
-                                    </div>
-                                    <div class="mt-1 flex items-center gap-2">
-                                        @if ($licence !== \App\Enums\LicenceEnum::NoDRM)
-                                            @if ($hasDiscount)
-                                                <span class="text-[13px] font-medium text-[#929292] line-through">{{ number_format((int) $book->price, 0, ',', ' ') }}
-                                                    fcfa</span>
-                                                @if ($discountPercent)
-                                                    <span title="Réduction"
-                                                        class="inline-flex bg-[#FEC9544D] text-[#FEC954] px-[6px] py-[3px] text-[10px] font-semibold rounded">-{{ $discountPercent }}%</span>
+                                    @if (!empty($hasDigitalAccess))
+                                        <div class="text-[22px] font-bold text-[#282773]">Déjà acquis</div>
+                                    @else
+                                        <div class="text-[22px] font-bold text-[#282773]">
+                                            @if ($licence === \App\Enums\LicenceEnum::NoDRM || $isFree)
+                                                Gratuit
+                                            @else
+                                                <span>{{ number_format((int) $price, 0, ',', ' ') }}</span>
+                                                fcfa
+                                            @endif
+                                        </div>
+                                        <div class="mt-1 flex items-center gap-2">
+                                            @if ($licence !== \App\Enums\LicenceEnum::NoDRM)
+                                                @if ($hasDiscount)
+                                                    <span class="text-[13px] font-medium text-[#929292] line-through">{{ number_format((int) $book->price, 0, ',', ' ') }}
+                                                        fcfa</span>
+                                                    @if ($discountPercent)
+                                                        <span title="Réduction"
+                                                            class="inline-flex bg-[#FEC9544D] text-[#FEC954] px-[6px] py-[3px] text-[10px] font-semibold rounded">-{{ $discountPercent }}%</span>
+                                                    @endif
                                                 @endif
                                             @endif
-                                        @endif
-                                    </div>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
 
                             <!-- Actions selon licence et abonnement -->
+                            @php
+                                $bookInCart = !empty($cartLookup["digital-{$book->id}"]);
+                            @endphp
                             <div class="flex items-center gap-3 sm:gap-4">
-                                @if ($licence === \App\Enums\LicenceEnum::NoDRM)
+                                @if (!empty($hasDigitalAccess))
+                                    @if ($readerUrl)
+                                        <a href="{{ $readerUrl }}"
+                                            class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                            Lire
+                                        </a>
+                                    @else
+                                        <button type="button" disabled
+                                            class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium opacity-60 cursor-not-allowed">
+                                            Lire
+                                        </button>
+                                    @endif
+                                @elseif ($licence === \App\Enums\LicenceEnum::NoDRM)
                                     @if ($downloadUrl)
                                         <a href="{{ $downloadUrl }}"
                                             class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">
@@ -231,9 +260,24 @@
                                             Lire
                                         </button>
                                     @endif
+                                @elseif ($isFree)
+                                    @if ($readerUrl)
+                                        <a href="{{ $readerUrl }}"
+                                            class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                            Lire le livre
+                                        </a>
+                                    @else
+                                        <button type="button" disabled
+                                            class="px-9 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium opacity-60 cursor-not-allowed">
+                                            Lire le livre
+                                        </button>
+                                    @endif
                                 @elseif ($hasActiveSubscription)
-                                    <button type="button"
-                                        class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">Acheter</button>
+                                    <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="digital" data-cart-days="0"
+                                        data-cart-in="{{ $bookInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                        class="js-add-to-cart px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">
+                                        {{ $bookInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                    </button>
                                     @if ($readerUrl)
                                         <a href="{{ $readerUrl }}"
                                             class="px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
@@ -246,8 +290,11 @@
                                         </button>
                                     @endif
                                 @else
-                                    <button type="button"
-                                        class="px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">Acheter</button>
+                                    <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="digital" data-cart-days="0"
+                                        data-cart-in="{{ $bookInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                        class="js-add-to-cart px-6 py-3 rounded-full border border-[#282773] text-[#282773] text-[14px] sm:text-[16px] font-medium hover:bg-gray-50">
+                                        {{ $bookInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                    </button>
                                     <button type="button"
                                         class="px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">S’abonner</button>
                                 @endif
@@ -453,6 +500,15 @@
                                             $recCover = asset('storage/' . $recCover);
                                         }
                                     }
+                                    $recType = in_array(strtolower((string) $rec->edition_type), ['physique', 'physical', 'papier']) ? 'physical' : 'digital';
+                                    $recDefaultDays = $recType === 'physical' ? 3 : 0;
+                                    $recInCart = !empty($cartLookup["{$recType}-{$rec->id}"]);
+                                    $recIsFree = (int) $recPrice === 0;
+                                    $recReaderUrl = null;
+                                    if ($recIsFree && $recType === 'digital' && $rec->digital && !empty($rec->digital->file_path) && \Illuminate\Support\Facades\Route::has('books.reader')) {
+                                        $recReaderUrl = route('books.reader', ['book' => $rec->id]);
+                                    }
+                                    $recReaderLink = $recReaderUrl ?? $recUrl;
                                 @endphp
                                 <article
                                     class="snap-start shrink-0 rounded-xl md:mb-[120px] mb-[30px] p-4 flex gap-[25px] w-[352px] sm:w-[380px] border border-transparent hover:border-[#e5e7eb] overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200"
@@ -503,10 +559,18 @@
                                             @endif
                                         </div>
 
-                                        <a href=""
-                                            class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
-                                            Ajouter au panier
-                                        </a>
+                                        @if ($recIsFree)
+                                            <a href="{{ $recReaderLink }}" wire:navigate
+                                                class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                                Lire le livre
+                                            </a>
+                                        @else
+                                            <button type="button" data-cart-book-id="{{ $rec->id }}" data-cart-type="{{ $recType }}" data-cart-days="{{ $recDefaultDays }}"
+                                                data-cart-in="{{ $recInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                                class="js-add-to-cart mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                                {{ $recInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                            </button>
+                                        @endif
                                     </div>
                                 </article>
                             @endforeach

@@ -5,6 +5,9 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\View;
+use App\Services\OwnedDigitalService;
+use App\Services\ActivePhysicalLoanService;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -13,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(OwnedDigitalService::class, fn ($app) => new OwnedDigitalService());
+        $this->app->singleton(ActivePhysicalLoanService::class, fn ($app) => new ActivePhysicalLoanService());
     }
 
     /**
@@ -21,6 +25,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Partager les ebooks numériques possédés sur les vues clés
+        View::composer([
+            'catalogue',
+            'livewire.accueil',
+            'books.show-digital',
+            'livewire.cart-page',
+        ], function ($view) {
+            $ownedIds = app(OwnedDigitalService::class)->listOwnedIds();
+            $physicalActiveIds = app(ActivePhysicalLoanService::class)->listActiveIds();
+            $view->with('ownedDigitalIds', $ownedIds);
+            $view->with('activePhysicalIds', $physicalActiveIds);
+        });
+
         // Use our custom Blade view for verification emails
         VerifyEmail::toMailUsing(function ($notifiable, string $url) {
             $firstName = $notifiable->first_name

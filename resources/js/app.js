@@ -102,6 +102,131 @@ import './bootstrap';
     document.addEventListener('livewire:load', bind, { once: true });
 })();
 
+// Simple add-to-cart dispatcher for buttons with data attributes
+(function () {
+    const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    const requestCart = async (url, payload, method = 'POST') => {
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.message || 'Une erreur est survenue.');
+            }
+            return data;
+        } catch (error) {
+            console.error(error);
+            throw error;
+        }
+    };
+
+    const addItem = (bookId, type, days) => requestCart('/cart/add', { book_id: bookId, type, days }, 'POST');
+    const removeItem = (bookId, type) => requestCart('/cart/remove', { book_id: bookId, type }, 'DELETE');
+
+    const setButtonLabel = (btn, inCart) => {
+        const addLabel = btn.dataset.labelAdd || 'Ajouter au panier';
+        const removeLabel = btn.dataset.labelRemove || 'Retirer du panier';
+        btn.textContent = inCart ? removeLabel : addLabel;
+        btn.dataset.cartIn = inCart ? '1' : '0';
+    };
+
+    const updateButtonsFor = (bookId, type, inCart) => {
+        document.querySelectorAll(`.js-add-to-cart[data-cart-book-id="${bookId}"][data-cart-type="${type}"]`).forEach((btn) => {
+            setButtonLabel(btn, inCart);
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'pointer-events-none');
+        });
+    };
+
+    const setButtonsDisabled = (bookId, type, disabled) => {
+        document.querySelectorAll(`.js-add-to-cart[data-cart-book-id="${bookId}"][data-cart-type="${type}"]`).forEach((btn) => {
+            btn.disabled = disabled;
+            btn.classList.toggle('opacity-60', disabled);
+            btn.classList.toggle('pointer-events-none', disabled);
+        });
+    };
+
+    const notify = (type, message) => {
+        window.Livewire?.dispatch('notify', { type, message });
+    };
+
+    const handleClick = async (btn) => {
+        if (btn.disabled) return;
+        const bookId = parseInt(btn.dataset.cartBookId || '0', 10);
+        if (!bookId) return;
+        const type = (btn.dataset.cartType || 'physical').toLowerCase();
+        const days = parseInt(btn.dataset.cartDays || (type === 'physical' ? '1' : '0'), 10);
+        const inCart = btn.dataset.cartIn === '1';
+        const shouldRedirect = btn.dataset.cartRedirect === '1' && !inCart;
+        const redirectUrl = btn.dataset.cartRedirectUrl || '/panier';
+        setButtonsDisabled(bookId, type, true);
+        try {
+            const data = inCart ? await removeItem(bookId, type) : await addItem(bookId, type, days);
+            updateButtonsFor(bookId, type, !inCart);
+            window.Livewire?.dispatch('cart-refresh');
+            window.Livewire?.dispatch('cart-updated');
+            notify('success', data.message || (inCart ? 'Retiré du panier.' : 'Ajouté au panier.'));
+            if (shouldRedirect) {
+                window.location.assign(redirectUrl);
+            }
+        } catch (error) {
+            notify('error', error.message || 'Action impossible.');
+            setButtonsDisabled(bookId, type, false);
+        }
+    };
+
+    const bindButtons = () => {
+        document.querySelectorAll('.js-add-to-cart').forEach((btn) => {
+            if (btn.dataset.boundCart === '1') return;
+            btn.dataset.boundCart = '1';
+            setButtonLabel(btn, btn.dataset.cartIn === '1');
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                await handleClick(btn);
+            });
+        });
+    };
+
+    const ready = () => {
+        try { bindButtons(); } catch (_) { /* ignore */ }
+    };
+
+    const registerLivewireHooks = () => {
+        if (!window.Livewire || window.Livewire.__cartButtonsBound) return;
+        window.Livewire.__cartButtonsBound = true;
+        window.Livewire.hook('message.processed', () => {
+            requestAnimationFrame(ready);
+        });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            ready();
+            registerLivewireHooks();
+        }, { once: true });
+    } else {
+        ready();
+        registerLivewireHooks();
+    }
+
+    document.addEventListener('livewire:load', () => {
+        ready();
+        registerLivewireHooks();
+    });
+
+    document.addEventListener('livewire:navigated', () => {
+        requestAnimationFrame(ready);
+    });
+})();
+
 // Bind mini filter panel on hero search (Accueil)
 (function () {
     const bindHeroFilters = () => {

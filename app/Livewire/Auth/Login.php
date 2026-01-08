@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 class Login extends Component
@@ -85,7 +86,9 @@ class Login extends Component
 
         request()->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        $target = $this->redirectTo ?? request()->session()->pull('url.intended');
+
+        return redirect()->intended($target ?: route('dashboard'));
     }
 
     // Helpers pour l'UI

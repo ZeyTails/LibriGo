@@ -1,47 +1,39 @@
-## [0.1.7] - 28-12-2025
+## [0.1.8] - 08-01-2026
 
 ### Ajouté
 
-* **Lecteur numérique protégé**
+* **Panier et commandes**
 
-  * `app/Http/Controllers/BookAccessController.php` — flux sécurisé PDF/EPUB (Range), URLs signées de stream et téléchargement NoDRM.
-  * `resources/views/books/reader.blade.php`, `resources/js/reader.js` — lecteur intégré avec watermark, zoom/vue continue/plein écran, support EPUB/PDF.js, persistance zoom/page.
-  * Routes `books.reader`, `books.stream`, `books.download` — accès protégé avec signature et expiration.
+  * `app/Services/CartService.php`, `app/Http/Controllers/CartController.php` — gestion du panier en session (ajout/retrait, tarifs, frais, paiement).
+  * `app/Livewire/CartPage.php`, `resources/views/cart/index.blade.php`, `resources/views/livewire/cart-page.blade.php`, `resources/views/layouts/cart-navigation.blade.php`, `resources/views/livewire/cart-badge.blade.php` — parcours panier en 3 étapes + navigation dédiée + badge.
+  * `app/Models/Order.php`, `app/Models/OrderItem.php`, `database/migrations/2025_12_21_000800_create_orders_table.php`, `database/migrations/2025_12_21_000801_create_order_items_table.php` — commandes et lignes d'achat.
+  * Routes `/panier`, `/cart/add`, `/cart/remove` — endpoints panier et page dédiée.
 
-* **Suivi de lecture**
+* **Emprunts physiques**
 
-  * `app/Http/Controllers/ReadingProgressController.php`, `app/Models/ReadingProgress.php` — API JSON fetch/save (page courante, % lecture, temps de session).
-  * Migration: `database/migrations/2024_05_04_000001_create_reading_progresses_table.php` — stockage progression + métadonnées par user+book (unique).
+  * `app/Models/Loan.php`, `app/Enums/LoanStatus.php`, `database/migrations/2026_01_01_000900_create_loans_table.php` — suivi des prets, statuts, echeances et penalites.
+  * `app/Livewire/LoansIndex.php`, `resources/views/loans/index.blade.php`, `resources/views/vendor/livewire/loans-pagination.blade.php`, `resources/views/vendor/pagination/loans.blade.php` — page "Mes prets" avec filtres et pagination.
 
-* **Stockage fichiers numériques**
+* **Tableau de bord enrichi**
 
-  * Migration: `database/migrations/2025_12_20_000000_add_path_to_digital_books_table.php` — champs `file_path`/`original_filename` pour tracer les fichiers importés.
+  * `app/Http/Controllers/DashboardController.php`, `resources/views/dashboard.blade.php` — stats lecture, prets en cours/passes, ebooks achetes, recommandations.
 
-* **Accueil Livewire + navigation dashboard**
+* **Services d'acces**
 
-  * `app/Livewire/Accueil.php`, `resources/views/livewire/accueil.blade.php` — nouvelle page d’accueil (hero search + mini filtres, slider visuels, sections de sélection); route `/` bascule sur Livewire et supprime `resources/views/accueil.blade.php`.
-  * `resources/views/layouts/dashboard-navigation.blade.php` — menu latéral dashboard (liens prêts/ebooks/support, bouton logout, toggle de largeur).
-  * `resources/js/app.js` — barre de progression Livewire persistante + interactions hero (panneau filtres, navigation fluide).
+  * `app/Services/OwnedDigitalService.php`, `app/Services/ActivePhysicalLoanService.php`, `app/Providers/OwnedDigitalServiceProvider.php` — detection des ebooks acquis et prets actifs partagee aux vues.
 
-### Modifié
+### Modifie
 
-* **Catalogue / tarification numérique**
+* **Pages livres & catalogue**
 
-  * `app/Http/Controllers/CatalogueController.php` — filtres multi valeurs (auteur/format/tags), prix effectif traitant les NoDRM comme gratuits pour filtres/tri, popularité via favoris, bornes min/max recalculées avec numérique.
-  * `app/Models/Book.php`, `app/Models/DigitalBook.php` — attribut `effective_price` (NoDRM = 0), champs chemin/fichier original, requête `trending()` (favorites/avis) utilisée sur l’accueil.
+  * `app/Http/Controllers/BookController.php` — detection d'acces numerique/locations actives + comptage des locations.
+  * `resources/views/books/show-digital.blade.php`, `resources/views/books/show-physical.blade.php`, `resources/views/catalogue.blade.php`, `resources/views/livewire/accueil.blade.php` — actions panier/lecture, etats "deja acquis/indisponible", CTA contextualises.
 
-* **Fiche livre numérique**
+* **Navigation & UX panier**
 
-  * `resources/views/books/show-digital.blade.php` — boutons Lire/Télécharger selon licence/abonnement, gratuité NoDRM, URL signée pour download, calcul slug/couverture robuste.
-  * `routes/web.php` — ajout routes lecteur/stream/download + endpoints progression (auth), racine pointant vers Livewire Accueil.
+  * `resources/views/layouts/navigation.blade.php`, `resources/views/layouts/dashboard-navigation.blade.php` — integration badge panier et liens.
+  * `resources/js/app.js`, `resources/css/app.css`, `vite.config.js` — interactions panier (AJAX add/remove, labels), styles et bundling.
 
-* **Layouts / UX**
+* **Auth / redirections**
 
-  * `app/View/Components/AppLayout.php`, `resources/views/layouts/app.blade.php` — options pour masquer navigation/pied ou header pleine largeur, inclusion `lwProgress`/reader.js.
-  * `resources/views/layouts/navigation.blade.php`, `resources/css/app.css` — nav sticky + panneau de recherche, badges compte/panier, styles du lecteur/progress bar.
-  * `resources/views/dashboard.blade.php` — mise en page dashboard alignée sur la nouvelle navigation latérale.
-  * `vite.config.js` — entrée `resources/js/reader.js` déclarée pour le bundling.
-
-* **Connexion**
-
-  * `app/Http/Requests/Auth/LoginRequest.php`, `app/Livewire/Auth/Login.php` — blocage des comptes créés via Google en connexion mot de passe + messages contextualisés.
+  * `app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `app/Livewire/Auth/Login.php`, `routes/web.php` — support du parametre `redirect`, redirection post-login et nouvelles routes.

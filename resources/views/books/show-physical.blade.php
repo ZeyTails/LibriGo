@@ -1,4 +1,13 @@
 <x-app-layout>
+    @php
+        $cartLookup = [];
+        foreach ((array) session('cart.items', []) as $row) {
+            $key = (($row['type'] ?? '') . '-' . ($row['book_id'] ?? '')) ?? null;
+            if ($key) {
+                $cartLookup[$key] = true;
+            }
+        }
+    @endphp
     <div class="bg-white">
         <section class="max-w-[106rem] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
             <!-- Fil d'Ariane -->
@@ -39,6 +48,8 @@
                 $totalCopies = (int) optional($book->physical)->copies_total;
                 $availableCopies = (int) optional($book->physical)->copies_available;
                 $rentedCopies = max(0, $totalCopies - $availableCopies);
+                $displayRentedCopies = max($rentedCopies, (int) ($physicalRentalsCount ?? 0));
+                $isOutOfStock = $availableCopies <= 0;
                 $rentRatio = $totalCopies > 0 ? max(0, min(100, (int) round(($rentedCopies / $totalCopies) * 100))) : 0;
                 $hasDiscount = !is_null($book->discount_price) && $book->discount_price < $book->price;
                 $discountPercent =
@@ -151,7 +162,7 @@
                         @if ($book->physical)
                             <div class="mt-4 md:mt-0 w-full md:w-[320px] lg:col-span-8">
                                 <div class="flex items-center justify-between text-[14px] text-[#282773BF]">
-                                    <span>Déjà loués: <span class="text-[#282773]">{{ $rentedCopies }}</span></span>
+                                    <span>Déjà loués: <span class="text-[#282773]">{{ $displayRentedCopies }}</span></span>
                                     <span>Disponibles: <span
                                             class="text-[#282773]">{{ $availableCopies }}</span></span>
                                 </div>
@@ -201,8 +212,11 @@
                             </div>
 
                             <!-- Sélecteur de jours -->
-                            @php $defaultDays = 3; @endphp
-                            <div class="flex flex-row flex-nowrap items-start justify-start gap-3 sm:gap-[20px]" data-rental>
+                            @php
+                                $defaultDays = 3;
+                                $bookInCart = !empty($cartLookup["physical-{$book->id}"]);
+                            @endphp
+                            <div class="flex flex-row flex-nowrap items-start justify-start gap-3 sm:gap-[20px]" data-rental data-book-id="{{ $book->id }}">
                                 {{-- Bloc gauche : sélecteur + total --}}
                                 <div class="flex flex-col items-center">
                                     {{-- Sélecteur de jours --}}
@@ -230,17 +244,35 @@
                                 </div>
 
                                 {{-- Bouton panier à droite (desktop) --}}
-                                <button
-                                    class="hidden lg:inline-block px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
-                                    Ajouter au panier
-                                </button>
+                                @if (!empty($hasActivePhysicalLoan))
+                                    <button type="button" disabled aria-disabled="true"
+                                        class="hidden lg:inline-block px-6 py-3 rounded-[99px] text-[16px] font-medium bg-gray-300 text-white cursor-not-allowed opacity-80">
+                                        Déjà en location
+                                    </button>
+                                @else
+                                    <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="physical" data-cart-days="{{ $defaultDays }}"
+                                        data-cart-in="{{ $bookInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                        class="js-add-to-cart hidden lg:inline-block px-6 py-3 rounded-[99px] text-[16px] font-medium {{ $isOutOfStock ? 'bg-gray-300 text-white cursor-not-allowed opacity-80' : 'bg-[#419ED1] text-white hover:bg-[#2f89bb]' }}"
+                                        @if ($isOutOfStock) disabled aria-disabled="true" @endif>
+                                        {{ $isOutOfStock ? 'Indisponible' : ($bookInCart ? 'Retirer du panier' : 'Ajouter au panier') }}
+                                    </button>
+                                @endif
                             </div>
                         </div>
                         {{-- Bouton panier pleine largeur (mobile) --}}
-                        <button
-                            class="mt-3 w-full lg:hidden px-6 py-3 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
-                            Ajouter au panier
-                        </button>
+                        @if (!empty($hasActivePhysicalLoan))
+                            <button type="button" disabled aria-disabled="true"
+                                class="mt-3 w-full lg:hidden px-6 py-3 rounded-[99px] text-[16px] font-medium bg-gray-300 text-white cursor-not-allowed opacity-80">
+                                Déjà en location
+                            </button>
+                        @else
+                            <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="physical" data-cart-days="{{ $defaultDays }}"
+                                data-cart-in="{{ $bookInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                class="js-add-to-cart mt-3 w-full lg:hidden px-6 py-3 rounded-[99px] text-[16px] font-medium {{ $isOutOfStock ? 'bg-gray-300 text-white cursor-not-allowed opacity-80' : 'bg-[#419ED1] text-white hover:bg-[#2f89bb]' }}"
+                                @if ($isOutOfStock) disabled aria-disabled="true" @endif>
+                                {{ $isOutOfStock ? 'Indisponible' : ($bookInCart ? 'Retirer du panier' : 'Ajouter au panier') }}
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -430,6 +462,15 @@
                                             $recCover = asset('storage/' . $recCover);
                                         }
                                     }
+                                    $recType = in_array(strtolower((string) $rec->edition_type), ['physique', 'physical', 'papier']) ? 'physical' : 'digital';
+                                    $recDefaultDays = $recType === 'physical' ? 3 : 0;
+                                    $recInCart = !empty($cartLookup["{$recType}-{$rec->id}"]);
+                                    $recIsFree = (int) $recPrice === 0;
+                                    $recReaderUrl = null;
+                                    if ($recIsFree && $recType === 'digital' && $rec->digital && !empty($rec->digital->file_path) && \Illuminate\Support\Facades\Route::has('books.reader')) {
+                                        $recReaderUrl = route('books.reader', ['book' => $rec->id]);
+                                    }
+                                    $recReaderLink = $recReaderUrl ?? $recUrl;
                                 @endphp
                                 <article
                                     class="snap-start shrink-0 rounded-xl mb-[30px] md:mb-[120px] p-4 flex gap-[25px] w-[352px] sm:w-[380px] border border-transparent hover:border-[#e5e7eb] overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200"
@@ -480,10 +521,18 @@
                                             @endif
                                         </div>
 
-                                        <a href=""
-                                            class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
-                                            Ajouter au panier
-                                        </a>
+                                        @if ($recIsFree)
+                                            <a href="{{ $recReaderLink }}" wire:navigate
+                                                class="mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                                Lire le livre
+                                            </a>
+                                        @else
+                                            <button type="button" data-cart-book-id="{{ $rec->id }}" data-cart-type="{{ $recType }}" data-cart-days="{{ $recDefaultDays }}"
+                                                data-cart-in="{{ $recInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                                class="js-add-to-cart mt-[20px] inline-block px-5 py-2.5 text-center rounded-full bg-[#419ED1] text-white text-[14px] sm:text-[14px] font-medium hover:bg-[#2f89bb]">
+                                                {{ $recInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
+                                            </button>
+                                        @endif
                                     </div>
                                 </article>
                             @endforeach
@@ -545,6 +594,7 @@
             const daysEl = root.querySelector('[data-days]');
             const totalEl = root.querySelector('[data-total]');
             const totalHint = root.querySelector('[data-total-hint]');
+            const bookId = parseInt(root.dataset.bookId || '0', 10);
             const badgeBase = document.querySelector('[data-badge-base]');
             const badgeCombined = document.querySelector('[data-badge-combined]');
             const strikeDays = document.querySelector('[data-strike-days]');
@@ -601,6 +651,11 @@
             const render = () => {
                 // Met à jour l'affichage des jours
                 daysEl.textContent = String(days) + ' jours';
+                if (bookId) {
+                    document.querySelectorAll(`.js-add-to-cart[data-cart-book-id="${bookId}"][data-cart-type="physical"]`).forEach((btn) => {
+                        btn.dataset.cartDays = String(days);
+                    });
+                }
 
                 // Calcule les remises
                 const daysPercent = discountForDays(days);

@@ -8,7 +8,9 @@ use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\BookReviewController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookAccessController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReadingProgressController;
 use App\Mail\TestMail;
 
@@ -17,6 +19,9 @@ Route::get('/', \App\Livewire\Accueil::class)->name('accueil');
 // Catalogue public
 Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue');
 Route::get('/autocomplete/authors', [CatalogueController::class, 'authorsAutocomplete'])->name('authors.autocomplete');
+Route::view('/panier', 'cart.index')->name('cart.index');
+Route::post('/cart/add', [CartController::class, 'store'])->name('cart.add');
+Route::delete('/cart/remove', [CartController::class, 'destroy'])->name('cart.remove');
 
 // Détails produit (livre) avec URL id+slug
 Route::get('/livre/{book}-{slug}', [BookController::class, 'show'])->where(['book' => '[0-9]+'])->name('books.show');
@@ -34,14 +39,17 @@ Route::get('/livre/{book}/download', [BookAccessController::class, 'download'])
     ->name('books.download');
 
 // Tableau de bord (authentifié)
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Mes prêts
+    Route::get('/mes-prets', \App\Livewire\LoansIndex::class)->name('loans.index');
 
     // Avis (note obligatoire, commentaire optionnel)
     Route::post('/books/{book}/review', [BookReviewController::class, 'store'])->name('books.review.store');

@@ -117,6 +117,26 @@
   display: inline;
 }
 
+.cart-heading {
+  position: relative;
+  display: block;
+  padding-bottom: 0.75rem;
+}
+.cart-heading::after,
+.cart-heading::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #282773;
+  border-radius: 999px;
+}
+.cart-heading::after {
+  bottom: 0;
+  width: 130px;
+  height: 3px;
+}
+
 .reader-ui-hidden {
   opacity: 0;
   pointer-events: none;
