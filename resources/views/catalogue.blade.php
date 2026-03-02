@@ -283,18 +283,30 @@
                                 $readerLink = $readerUrl ?? $coverUrl;
                             @endphp
                             <div class="group border rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
-                            <a href="{{ $coverUrl }}" wire:navigate class="block relative">
-                                <div class="aspect-[4.5/6] bg-gray-100 overflow-hidden flex items-center justify-center border border-[#dcdbe7] relative">
-                                    @if(!empty($coverSrc))
-                                        <img src="{{ $coverSrc }}" alt="Couverture de {{ $book->title }}" class="w-full h-full object-cover" loading="lazy">
-                                    @else
-                                        <span class="text-gray-400 text-sm">Couverture</span>
-                                    @endif
-                                    <div class="absolute bottom-2 right-2 w-8 h-8 bg-[#419ED1] rounded-lg flex items-center justify-center">
-                                        <x-heroicon-s-shopping-cart class="w-5 h-5 text-white" />
-                                    </div>
+                                <div class="relative">
+                                    <a href="{{ $coverUrl }}" wire:navigate class="block">
+                                        <div class="aspect-[4.5/6] bg-gray-100 overflow-hidden flex items-center justify-center border border-[#dcdbe7] relative">
+                                            @if(!empty($coverSrc))
+                                                <img src="{{ $coverSrc }}" alt="Couverture de {{ $book->title }}" class="w-full h-full object-cover" loading="lazy">
+                                            @else
+                                                <span class="text-gray-400 text-sm">Couverture</span>
+                                            @endif
+                                        </div>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        data-cart-book-id="{{ $book->id }}"
+                                        data-cart-type="{{ $type }}"
+                                        data-cart-days="{{ $defaultDays }}"
+                                        data-cart-in="{{ $inCart ? '1' : '0' }}"
+                                        data-label-add="Ajouter au panier"
+                                        data-label-remove="Retirer du panier"
+                                        class="js-add-to-cart absolute bottom-0 right-0 z-10 w-10 h-10 bg-[#419ED1] flex items-center justify-center text-white hover:bg-[#2f89bb] transition-colors"
+                                    >
+                                        <span class="sr-only" data-cart-label>{{ $inCart ? 'Retirer du panier' : 'Ajouter au panier' }}</span>
+                                        <x-icon.cart class="w-4 h-4" />
+                                    </button>
                                 </div>
-                            </a>
                                 <div class="p-4 flex flex-col flex-1">
                                     <div class="flex-1">
                                         <div class="mt-1 min-h-[48px] flex items-center justify-center">

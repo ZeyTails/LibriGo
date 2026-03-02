@@ -246,7 +246,7 @@
         <div class="flex items-center gap-4 text-[#111457]">
             <a href="{{ url('/') }}" wire:navigate class="hidden md:block select-none">
                 <img
-                    src="{{ asset('storage/img/libridash.svg') }}"
+                    src="{{ asset('storage/img/LibriDash.svg') }}"
                     alt="LibriGo"
                     class="w-[100px] lg:w-[150px] h-auto object-contain"
                     loading="lazy"

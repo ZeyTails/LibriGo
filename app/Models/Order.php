@@ -17,7 +17,10 @@ class Order extends Model
         'payment_method',
         'phone_prefix',
         'phone_number',
+        'coupon_id',
+        'coupon_code',
         'subtotal',
+        'coupon_discount',
         'fee',
         'grand_total',
         'fee_rate',
@@ -33,6 +36,11 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function coupon()
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     public static function makeReference(): string

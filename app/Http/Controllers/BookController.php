@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Models\Book;
+use App\Models\BookView;
 use App\Models\Loan;
 use App\Models\OrderItem;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class BookController extends Controller
         if ($slug !== $canonicalSlug) {
             return redirect()->route('books.show', ['book' => $book->id, 'slug' => $canonicalSlug], 301);
         }
+
+        $this->trackDailyView($request, $book);
 
         // Build recommendations (>=10) with 70% similar (genre/category) + 30% discovery
         $limit = 10;
@@ -231,5 +234,38 @@ class BookController extends Controller
             'userReview' => $userReview,
             'physicalRentalsCount' => $physicalRentalsCount,
         ]);
+    }
+
+    private function trackDailyView(Request $request, Book $book): void
+    {
+        $day = now()->toDateString();
+        $sessionId = $request->session()->getId();
+
+        if ($request->user()) {
+            BookView::query()->firstOrCreate(
+                [
+                    'book_id' => $book->id,
+                    'user_id' => $request->user()->id,
+                    'viewed_on' => $day,
+                ],
+                [
+                    'session_id' => null,
+                    'viewed_at' => now(),
+                ]
+            );
+
+            return;
+        }
+
+        BookView::query()->firstOrCreate(
+            [
+                'book_id' => $book->id,
+                'session_id' => $sessionId,
+                'viewed_on' => $day,
+            ],
+            [
+                'viewed_at' => now(),
+            ]
+        );
     }
 }

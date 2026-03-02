@@ -102,6 +102,218 @@ import './bootstrap';
     document.addEventListener('livewire:load', bind, { once: true });
 })();
 
+// Profile media editor state for settings page (Alpine x-data="profileMediaEditor")
+(function () {
+    if (typeof window === 'undefined') return;
+
+    const profileMediaEditorState = () => ({
+        hasAvatar: false,
+        showAvatarMenu: false,
+        showCropper: false,
+        cropZoom: 1,
+        cropOffsetX: 0,
+        cropOffsetY: 0,
+        cropError: '',
+        cropImage: null,
+        cropMime: 'image/jpeg',
+        cropFilename: 'avatar.jpg',
+        cropObjectUrl: null,
+        isSubmittingMedia: false,
+
+        init() {
+            this.hasAvatar = this.$el?.dataset?.hasAvatar === '1';
+        },
+
+        onAvatarActionClick() {
+            if (this.hasAvatar) {
+                this.showAvatarMenu = !this.showAvatarMenu;
+                return;
+            }
+            this.openAvatarPicker();
+        },
+
+        openAvatarPicker() {
+            this.showAvatarMenu = false;
+            this.$refs.avatarInput.click();
+        },
+
+        onAvatarSelected(event) {
+            const file = event.target.files?.[0];
+            if (!file) {
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                this.cropError = 'Veuillez choisir une image valide.';
+                event.target.value = '';
+                return;
+            }
+
+            this.cropError = '';
+            this.cropZoom = 1;
+            this.cropOffsetX = 0;
+            this.cropOffsetY = 0;
+            this.cropMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            this.cropFilename = file.name || 'avatar.jpg';
+
+            if (this.cropObjectUrl) {
+                URL.revokeObjectURL(this.cropObjectUrl);
+            }
+            this.cropObjectUrl = URL.createObjectURL(file);
+
+            const image = new Image();
+            image.onload = () => {
+                this.cropImage = image;
+                this.showCropper = true;
+                this.$nextTick(() => this.renderCropPreview());
+            };
+            image.onerror = () => {
+                this.cropError = 'Impossible de charger cette image.';
+                event.target.value = '';
+            };
+            image.src = this.cropObjectUrl;
+        },
+
+        renderCropPreview() {
+            if (!this.cropImage || !this.$refs.cropCanvas) {
+                return;
+            }
+
+            const canvas = this.$refs.cropCanvas;
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            const image = this.cropImage;
+
+            ctx.clearRect(0, 0, size, size);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            const baseScale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+            const scale = baseScale * this.cropZoom;
+            const drawWidth = image.naturalWidth * scale;
+            const drawHeight = image.naturalHeight * scale;
+            const maxPanX = Math.max(0, (drawWidth - size) / 2);
+            const maxPanY = Math.max(0, (drawHeight - size) / 2);
+            const offsetX = (this.cropOffsetX / 100) * maxPanX;
+            const offsetY = (this.cropOffsetY / 100) * maxPanY;
+            const drawX = (size - drawWidth) / 2 + offsetX;
+            const drawY = (size - drawHeight) / 2 + offsetY;
+
+            ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
+        },
+
+        confirmCrop() {
+            if (!this.$refs.cropCanvas || !this.cropImage) {
+                return;
+            }
+
+            this.renderCropPreview();
+
+            this.$refs.cropCanvas.toBlob((blob) => {
+                if (!blob) {
+                    this.cropError = 'Le recadrage a echoue.';
+                    return;
+                }
+
+                const croppedFile = new File([blob], this.cropFilename, {
+                    type: this.cropMime,
+                    lastModified: Date.now(),
+                });
+
+                this.hasAvatar = true;
+                this.showCropper = false;
+                this.cropError = '';
+                const formData = new FormData(this.$el);
+                formData.set('remove_avatar', '0');
+                formData.set('avatar', croppedFile, croppedFile.name);
+                this.submitMediaForm(formData);
+            }, this.cropMime, 0.92);
+        },
+
+        cancelCrop() {
+            this.showCropper = false;
+            this.cropError = '';
+            this.$refs.avatarInput.value = '';
+            if (this.cropObjectUrl) {
+                URL.revokeObjectURL(this.cropObjectUrl);
+                this.cropObjectUrl = null;
+            }
+        },
+
+        removeAvatar() {
+            if (!this.hasAvatar) {
+                this.showAvatarMenu = false;
+                return;
+            }
+
+            this.showAvatarMenu = false;
+            this.$refs.avatarInput.value = '';
+            const formData = new FormData(this.$el);
+            formData.set('remove_avatar', '1');
+            formData.delete('avatar');
+            this.submitMediaForm(formData);
+        },
+
+        handleBannerChange(event) {
+            const file = event.target.files?.[0];
+            if (!file) {
+                return;
+            }
+
+            const formData = new FormData(this.$el);
+            formData.set('remove_banner', '0');
+            formData.set('banner', file, file.name);
+            this.submitMediaForm(formData);
+        },
+
+        handleBannerRemoval(event) {
+            if (!event.target.checked) {
+                return;
+            }
+
+            this.$refs.bannerInput.value = '';
+            const formData = new FormData(this.$el);
+            formData.set('remove_banner', '1');
+            formData.delete('banner');
+            this.submitMediaForm(formData);
+        },
+
+        async submitMediaForm(formData) {
+            if (this.isSubmittingMedia) return;
+            this.isSubmittingMedia = true;
+
+            const payload = formData instanceof FormData ? formData : new FormData(this.$el);
+
+            try {
+                const response = await fetch(this.$el.action, {
+                    method: 'POST',
+                    body: payload,
+                    credentials: 'same-origin',
+                });
+
+                if (response.redirected && response.url) {
+                    window.location.assign(response.url);
+                    return;
+                }
+
+                window.location.reload();
+            } catch (_) {
+                this.cropError = 'La sauvegarde a echoue. Veuillez reessayer.';
+                this.isSubmittingMedia = false;
+            }
+        },
+    });
+
+    const register = () => {
+        if (!window.Alpine || window.__profileMediaEditorRegistered) return;
+        window.Alpine.data('profileMediaEditor', profileMediaEditorState);
+        window.__profileMediaEditorRegistered = true;
+    };
+
+    register();
+    document.addEventListener('alpine:init', register, { once: true });
+})();
+
 // Simple add-to-cart dispatcher for buttons with data attributes
 (function () {
     const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -134,7 +346,15 @@ import './bootstrap';
     const setButtonLabel = (btn, inCart) => {
         const addLabel = btn.dataset.labelAdd || 'Ajouter au panier';
         const removeLabel = btn.dataset.labelRemove || 'Retirer du panier';
-        btn.textContent = inCart ? removeLabel : addLabel;
+        const label = inCart ? removeLabel : addLabel;
+        const labelTarget = btn.querySelector('[data-cart-label]');
+        if (labelTarget) {
+            labelTarget.textContent = label;
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+        } else {
+            btn.textContent = label;
+        }
         btn.dataset.cartIn = inCart ? '1' : '0';
     };
 

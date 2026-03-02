@@ -53,6 +53,11 @@ class Book extends Model
         return $this->hasOne(DigitalBook::class);
     }
 
+    public function views()
+    {
+        return $this->hasMany(BookView::class);
+    }
+
     /**
      * Effective price considering DRM-free digital editions.
      * NoDRM => free (0), otherwise uses discount_price or price.
@@ -110,11 +115,17 @@ class Book extends Model
             ->where('created_at', '>=', $since)
             ->groupBy('book_id');
 
+        $viewSub = DB::table('book_views')
+            ->select('book_id', DB::raw('COUNT(*) as recent_views'))
+            ->where('viewed_on', '>=', $since->toDateString())
+            ->groupBy('book_id');
+
         // Trend score: simple weighted blend of signals
         // You can tune weights later once you have more events
         $scoreExpr = implode(' + ', [
             'COALESCE(f.recent_favs,0) * 3',
             'COALESCE(r.recent_reviews,0) * 2',
+            'COALESCE(v.recent_views,0) * 1',
             // rating_boost = avg_rating * (1 + ratings_count/10)
             'COALESCE(books.avg_rating,0) * (1 + (COALESCE(books.ratings_count,0) / 10))'
         ]);
@@ -122,13 +133,16 @@ class Book extends Model
         return static::query()
             ->leftJoinSub($favSub, 'f', 'f.book_id', '=', 'books.id')
             ->leftJoinSub($revSub, 'r', 'r.book_id', '=', 'books.id')
+            ->leftJoinSub($viewSub, 'v', 'v.book_id', '=', 'books.id')
             ->select('books.*')
             ->selectRaw('COALESCE(f.recent_favs,0) as recent_favs')
             ->selectRaw('COALESCE(r.recent_reviews,0) as recent_reviews')
+            ->selectRaw('COALESCE(v.recent_views,0) as recent_views')
             ->selectRaw("($scoreExpr) as trend_score")
             ->orderByDesc('trend_score')
             ->orderByDesc('recent_favs')
             ->orderByDesc('recent_reviews')
+            ->orderByDesc('recent_views')
             ->orderByDesc('avg_rating')
             ->orderByDesc('ratings_count')
             ->latest('books.updated_at');

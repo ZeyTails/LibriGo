@@ -34,7 +34,7 @@
                 <h3 class="text-[16px] font-normal text-[#333333]">Découvrir</h3>
                 <ul class="mt-2 space-y-2">
                     <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Comment ça marche</a></li>
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">À propos de la bibliothèque</a></li>
+                    <li><a href="{{ route('about') }}" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">À propos de la bibliothèque</a></li>
                     <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">L’équipe projet</a></li>
                     <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Partenaires & éditeurs</a></li>
                 </ul>
@@ -44,7 +44,7 @@
             <div class="footer-extra hidden md:block">
                 <h3 class="text-[16px] font-normal text-[#333333]">Aide & support</h3>
                 <ul class="mt-2 space-y-2">
-                    <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">FAQ</a></li>
+                    <li><a href="{{ route('faq') }}" wire:navigate class="text-[14px] text-[#666666] hover:text-[#333333]">FAQ</a></li>
                     <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Contactez-nous</a></li>
                     <li><a href="#" class="text-[14px] text-[#666666] hover:text-[#333333]">Livraison / Retrait</a></li>
                 </ul>

@@ -53,7 +53,7 @@
             <!-- À droite : icônes (mobile+) et menu compte (md+) -->
             <div class="flex items-center justify-end gap-4 md:gap-6 lg:gap-[60px] transition-all duration-200 ease-out">
                 <button id="searchToggle" type="button" class="p-2 rounded-lg hover:bg-gray-50" aria-label="Recherche" aria-expanded="false">
-                    <img src="{{ asset('storage/img/Search.svg') }}" alt="search" class="w-5 h-5 object-contain" />
+                    <x-icon.search class="w-5 h-5 text-[#33363F]" />
                 </button>
                 <livewire:cart-badge />
 
@@ -62,7 +62,7 @@
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">
                             <button type="button" class="p-2 rounded-lg hover:bg-gray-50 flex items-center" aria-label="Compte">
-                                <img src="{{ asset('storage/img/User.svg') }}" alt="user" class="w-5 h-5 object-contain" />
+                                <x-icon.user class="w-5 h-5 text-[#33363F]" />
                             </button>
                         </x-slot>
                         <x-slot name="content">
