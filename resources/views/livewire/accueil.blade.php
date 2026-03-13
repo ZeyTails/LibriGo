@@ -240,9 +240,8 @@
         </div>
 
         {{-- Section lectures a privilegier --}}
-        <div class="bg-[#F8F8F8] order-2 relative left-1/2 right-1/2 -mx-[50vw] w-screen priority-full-bleed">
-            <div class="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
-            <section class="pt-20">
+        <div class="order-2 mt-10 sm:mt-28 priority-full-bleed bg-[#F8F8F8] py-8 sm:py-10">
+            <section class="pt-8">
                 <div class="flex items-center justify-around md:justify-between">
                     <div class="flex items-center gap-2">
                         <span class="inline-block w-[8px] h-[20px] bg-[#419ED1]"></span>
@@ -331,7 +330,6 @@
                     </div>
                 </div>
             @endif
-            </div>
         </div>
 
         {{-- Section les tendances du moment --}}
@@ -742,16 +740,10 @@
         }
     }
 
-    /* Conserver le fond "Lectures a privilegier" en pleine largeur malgre le zoom global */
-    @media (min-width: 1280px) {
-        .home-desktop-compact .priority-full-bleed {
-            width: calc(100vw / 0.90) !important;
-            margin-left: calc(-50vw / 0.90) !important;
-            margin-right: calc(-50vw / 0.90) !important;
-            left: calc(50% / 0.90) !important;
-            right: calc(50% / 0.90) !important;
-            max-width: none !important;
-        }
+    /* Fond pleine largeur sans augmenter la largeur reelle de la page */
+    .priority-full-bleed {
+        box-shadow: 0 0 0 100vmax #F8F8F8;
+        clip-path: inset(0 -100vmax);
     }
 
     @keyframes hs-dot-pop {

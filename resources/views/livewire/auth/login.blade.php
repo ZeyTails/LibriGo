@@ -96,9 +96,30 @@
                     x-transition:leave-end="md:opacity-0 md:translate-y-2">
                     <div class="mt-8 w-full max-w-[640px] px-4 md:px-0 mx-auto">
                         <label class="block text-[16px] font-normal text-[#666666]">Entrez votre mot de passe</label>
-                        <input type="password" autocomplete="current-password" wire:model.live="password"
-                            class="mt-2 block w-full rounded-[10px] border @error('password') border-red-400 @else border-[#E5E5E5] @enderror px-4 py-3 text-[16px] text-[#666666] placeholder-[#666666] focus:outline-none focus:border-[#66A5C9]"
-                            placeholder="Votre mot de passe" />
+                        <div class="relative mt-2" x-data="{ show: false }">
+                            <input :type="show ? 'text' : 'password'" autocomplete="current-password"
+                                wire:model.live="password"
+                                class="hide-password-reveal block w-full rounded-[10px] border @error('password') border-red-400 @else border-[#E5E5E5] @enderror px-4 py-3 pr-12 text-[16px] text-[#666666] placeholder-[#666666] focus:outline-none focus:border-[#66A5C9]"
+                                placeholder="Votre mot de passe" />
+                            <button type="button" @click="show = !show"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-[#666] hover:text-[#333]"
+                                aria-label="Afficher / masquer le mot de passe">
+                                <svg x-show="!show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                    stroke-linejoin="round" class="h-5 w-5">
+                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                    <circle cx="12" cy="12" r="3.2" />
+                                </svg>
+                                <svg x-show="show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                    stroke-linejoin="round" class="h-5 w-5" style="display: none;">
+                                    <path d="M3 3l18 18" />
+                                    <path d="M10.6 10.6a2.9 2.9 0 0 0 3.8 3.8" />
+                                    <path d="M9.9 4.3A9.7 9.7 0 0 1 12 4c6 0 9.5 6 9.5 6a17.9 17.9 0 0 1-4.1 4.9" />
+                                    <path d="M6.3 6.3A17.8 17.8 0 0 0 2.5 10s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6" />
+                                </svg>
+                            </button>
+                        </div>
 
                         @if ($authError)
                             <p class="mt-2 text-sm text-rose-600">{{ $authError }}</p>

@@ -46,12 +46,12 @@ Route::get('/dashboard', DashboardController::class)
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/communaute', [ProfileController::class, 'edit'])->name('community.index');
     Route::get('/parametres', [ProfileController::class, 'settings'])->name('settings.edit');
+    Route::patch('/parametres', [ProfileController::class, 'update'])->name('settings.update');
+    Route::delete('/parametres', [ProfileController::class, 'destroy'])->name('settings.destroy');
     Route::patch('/parametres/media', [ProfileController::class, 'updateMedia'])->name('settings.media.update');
     Route::delete('/parametres/sessions/{sessionId}', [ProfileController::class, 'destroySession'])->name('settings.sessions.destroy');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Mes prêts
     Route::get('/mes-prets', \App\Livewire\LoansIndex::class)->name('loans.index');

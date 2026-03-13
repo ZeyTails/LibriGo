@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SpecializationEnum;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,49 +17,99 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get('/profile');
+            ->get('/communaute');
 
         $response->assertOk();
     }
 
-    public function test_profile_information_can_be_updated(): void
+    public function test_student_profile_information_can_be_updated(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'role' => 'Student',
+            'gender' => 'Male',
+        ]);
+
+        $user->student()->create([
+            'major' => 'ITER',
+            'level' => 'Licence 1',
+        ]);
 
         $response = $this
             ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
+            ->from('/parametres')
+            ->patch('/parametres', [
+                'username' => 'student.profile',
+                'first_name' => $user->first_name,
+                'last_name' => $user->last_name,
+                'email' => 'student.updated@example.com',
+                'phone' => '0102030405',
+                'gender' => 'Male',
+                'bio' => 'Bio etudiant mise a jour',
+                'student_major' => 'GMPE',
+                'student_level' => 'Master 1',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect('/parametres');
 
         $user->refresh();
 
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('student.profile', $user->username);
+        $this->assertSame('student.updated@example.com', $user->email);
+        $this->assertSame('0102030405', $user->phone);
+        $this->assertSame('Bio etudiant mise a jour', $user->bio);
         $this->assertNull($user->email_verified_at);
+        $this->assertSame('GMPE', $user->student->major);
+        $this->assertSame('Master 1', $user->student->level);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    public function test_teacher_profile_information_can_be_updated_without_changing_matricule(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'role' => 'Teacher',
+            'gender' => 'Female',
+        ]);
+
+        $user->teacher()->create([
+            'departments' => ['ITER'],
+            'specializations' => [SpecializationEnum::PHYSIQUE->value],
+            'matricule' => 'UTT-2026AB123',
+        ]);
 
         $response = $this
             ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
+            ->from('/parametres')
+            ->patch('/parametres', [
+                'username' => $user->username,
+                'first_name' => $user->first_name,
+                'last_name' => $user->last_name,
                 'email' => $user->email,
+                'phone' => '0607080910',
+                'gender' => 'Female',
+                'bio' => 'Bio professeur mise a jour',
+                'teacher_departments' => ['SEG', 'GCV'],
+                'teacher_specializations' => [
+                    SpecializationEnum::PHYSIQUE->value,
+                    SpecializationEnum::ECONOMIE_GENERALE->value,
+                ],
             ]);
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect('/parametres');
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $user->refresh();
+
+        $this->assertSame('0607080910', $user->phone);
+        $this->assertSame('Bio professeur mise a jour', $user->bio);
+        $this->assertSame(['SEG', 'GCV'], $user->teacher->departments);
+        $this->assertSame([
+            SpecializationEnum::PHYSIQUE->value,
+            SpecializationEnum::ECONOMIE_GENERALE->value,
+        ], $user->teacher->specializations);
+        $this->assertSame('UTT-2026AB123', $user->teacher->matricule);
+        $this->assertNotNull($user->email_verified_at);
     }
 
     public function test_user_can_delete_their_account(): void
@@ -67,8 +118,8 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->delete('/profile', [
-                'password' => 'password',
+            ->delete('/parametres', [
+                'password' => '12345678',
             ]);
 
         $response
@@ -85,14 +136,14 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
+            ->from('/parametres')
+            ->delete('/parametres', [
                 'password' => 'wrong-password',
             ]);
 
         $response
             ->assertSessionHasErrorsIn('userDeletion', 'password')
-            ->assertRedirect('/profile');
+            ->assertRedirect('/parametres');
 
         $this->assertNotNull($user->fresh());
     }
