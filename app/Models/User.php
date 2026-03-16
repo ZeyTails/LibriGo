@@ -122,4 +122,22 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
     {
         return $this->belongsToMany(Book::class, 'favorite_books')->withTimestamps();
     }
+
+    public function availabilityAlerts()
+    {
+        return $this->hasMany(BookAvailabilityAlert::class);
+    }
+
+    public function pedagogicalResources()
+    {
+        return $this->hasMany(PedagogicalResource::class, 'uploaded_by_user_id');
+    }
+
+    /**
+     * Pedagogical resources that the user has saved to their list.
+     */
+    public function pedagogicalListItems()
+    {
+        return $this->belongsToMany(PedagogicalResource::class, 'pedagogical_list_items')->withTimestamps();
+    }
 }

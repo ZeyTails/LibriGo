@@ -13,9 +13,13 @@
     $showPastLoans = in_array($scope, ['all', 'livres'], true);
     $showCurrentLoans = in_array($scope, ['all', 'en-cours'], true);
     $showOwnedEbooks = in_array($scope, ['all', 'ebooks'], true);
+    $receiptUser = auth()->user();
+    $receiptUserName = $receiptUser?->full_name ?? 'Client LibriGo';
+    $receiptUserEmail = $receiptUser?->email ?? 'Non renseigne';
+    $subscriptionLabel = $receiptUser?->isTeacher() ? 'Professeur' : 'Etudiant (par défaut)';
 @endphp
 
-<div>
+<div x-data="loanReceiptViewer({ userName: @js($receiptUserName), userEmail: @js($receiptUserEmail), subscriptionLabel: @js($subscriptionLabel) })">
     @include('layouts.dashboard-navigation')
 
     <div class="bg-[#f7f8fb] min-h-screen py-6 sm:py-10">
@@ -160,7 +164,14 @@
                                                         @else
                                                             <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Relouer</span>
                                                         @endif
-                                                        <a href="#" class="block px-4 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                                        @if(!empty($loan['receipt']))
+                                                            <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                                        @else
+                                                            <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                        @endif
+                                                        @if(!empty($loan['penalty_receipt']))
+                                                            <button type="button" @click="openReceipt(@js($loan['penalty_receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e74c3c] hover:bg-[#fff3f2]">Reçu pénalité</button>
+                                                        @endif
                                                         @if(!empty($loan['book_id']))
                                                             <a href="{{ route('books.show', ['book' => $loan['book_id'], 'slug' => $loan['book_slug']]) }}"
                                                                 wire:navigate class="block px-4 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -267,11 +278,26 @@
                                                     Relouer
                                                 </button>
                                             @endif
-                                            <a href="#" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e67e22]/10 text-[#e67e22] text-sm font-semibold hover:bg-[#e67e22]/20 transition-colors">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                                </svg>
-                                            </a>
+                                            @if(!empty($loan['receipt']))
+                                                <button type="button" @click="openReceipt(@js($loan['receipt']))" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e67e22]/10 text-[#e67e22] text-sm font-semibold hover:bg-[#e67e22]/20 transition-colors">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                    </svg>
+                                                </button>
+                                            @else
+                                                <span class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-slate-100 text-slate-400 text-sm font-semibold cursor-not-allowed">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                    </svg>
+                                                </span>
+                                            @endif
+                                            @if(!empty($loan['penalty_receipt']))
+                                                <button type="button" @click="openReceipt(@js($loan['penalty_receipt']))" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e74c3c]/10 text-[#e74c3c] text-sm font-semibold hover:bg-[#e74c3c]/20 transition-colors">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-7 5h8a2 2 0 002-2V7.414a2 2 0 00-.586-1.414l-4.414-4.414A2 2 0 0012.586 1H7a2 2 0 00-2 2v16a2 2 0 002 2z" />
+                                                    </svg>
+                                                </button>
+                                            @endif
                                             @if(!empty($loan['book_id']))
                                                 <a href="{{ route('books.show', ['book' => $loan['book_id'], 'slug' => $loan['book_slug']]) }}"
                                                     wire:navigate class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#2d9cdb]/10 text-[#2d9cdb] text-sm font-semibold hover:bg-[#2d9cdb]/20 transition-colors">
@@ -381,7 +407,11 @@
                                                     @else
                                                         <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Prolonger</span>
                                                     @endif
-                                                    <a href="#" class="block px-4 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                                    @if(!empty($loan['receipt']))
+                                                        <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                                    @else
+                                                        <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                    @endif
                                                     @if(!empty($loan['book_id']))
                                                         <a href="{{ route('books.show', ['book' => $loan['book_id'], 'slug' => $loan['book_slug']]) }}"
                                                             wire:navigate class="block px-4 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -497,11 +527,19 @@
                                                 Prolonger
                                             </span>
                                         @endif
-                                        <a href="#" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e67e22]/10 text-[#e67e22] text-sm font-semibold hover:bg-[#e67e22]/20 transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                            </svg>
-                                        </a>
+                                        @if(!empty($loan['receipt']))
+                                            <button type="button" @click="openReceipt(@js($loan['receipt']))" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e67e22]/10 text-[#e67e22] text-sm font-semibold hover:bg-[#e67e22]/20 transition-colors">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                </svg>
+                                            </button>
+                                        @else
+                                            <span class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-slate-100 text-slate-400 text-sm font-semibold cursor-not-allowed">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                </svg>
+                                            </span>
+                                        @endif
                                         @if(!empty($loan['book_id']))
                                             <a href="{{ route('books.show', ['book' => $loan['book_id'], 'slug' => $loan['book_slug']]) }}"
                                                 wire:navigate class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#2d9cdb]/10 text-[#2d9cdb] text-sm font-semibold hover:bg-[#2d9cdb]/20 transition-colors">
@@ -603,7 +641,11 @@
                                                     @else
                                                         <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Lire</span>
                                                     @endif
-                                                    <a href="#" class="block px-4 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                                    @if(!empty($ebook['receipt']))
+                                                        <button type="button" @click="openReceipt(@js($ebook['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                                    @else
+                                                        <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                    @endif
                                                     @if(!empty($ebook['book_id']))
                                                         <a href="{{ route('books.show', ['book' => $ebook['book_id'], 'slug' => $ebook['book_slug']]) }}"
                                                             wire:navigate class="block px-4 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -719,11 +761,19 @@
                                                 Indisponible
                                             </span>
                                         @endif
-                                        <a href="#" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e67e22]/10 text-[#e67e22] text-sm font-semibold hover:bg-[#e67e22]/20 transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                            </svg>
-                                        </a>
+                                        @if(!empty($ebook['receipt']))
+                                            <button type="button" @click="openReceipt(@js($ebook['receipt']))" class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#e67e22]/10 text-[#e67e22] text-sm font-semibold hover:bg-[#e67e22]/20 transition-colors">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                </svg>
+                                            </button>
+                                        @else
+                                            <span class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-slate-100 text-slate-400 text-sm font-semibold cursor-not-allowed">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                </svg>
+                                            </span>
+                                        @endif
                                         @if(!empty($ebook['book_id']))
                                             <a href="{{ route('books.show', ['book' => $ebook['book_id'], 'slug' => $ebook['book_slug']]) }}"
                                                 wire:navigate class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-slate-100 text-slate-600 text-sm font-semibold hover:bg-slate-200 transition-colors">
@@ -749,11 +799,329 @@
             </div>
             @endif
         </div>
+
+        <div x-cloak x-show="showReceipt" x-transition.opacity class="fixed inset-0 z-[1000] overflow-y-auto bg-[#f4f6fb] px-4 py-6 sm:px-6 lg:px-10" role="dialog" aria-modal="true" @keydown.escape.window="closeReceipt()">
+        <div class="mx-auto w-full max-w-[1060px]">
+            <button type="button" @click="closeReceipt()" class="receipt-print-hide mb-5 inline-flex items-center gap-2 text-sm font-medium text-[#419ED1] hover:text-[#2f89bb]">
+                <x-heroicon-o-arrow-left class="h-4 w-4" />
+                Retour
+            </button>
+
+            <div class="receipt-sheet rounded-[32px] bg-white px-5 py-6 shadow-[0_20px_45px_rgba(40,39,115,0.08)] sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+                <div class="border-b border-[#D9DDEE] pb-5 sm:pb-6">
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="flex items-center">
+                            <img
+                                src="{{ asset('storage/img/Librigo.svg') }}"
+                                alt="LibriGo"
+                                class="h-9 w-auto select-none sm:h-11"
+                                loading="lazy"
+                            >
+                        </div>
+
+                        <div class="text-left sm:text-right">
+                            <h3 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]" x-text="receipt.title"></h3>
+                            <p class="mt-2 text-[14px] text-[#5F648A] sm:text-[15px]">
+                                <span class="font-semibold text-[#282773]" x-text="'#' + (receipt.reference || '—')"></span>
+                                <span class="mx-2 text-[#B0B7D4]">|</span>
+                                Date d'émission:
+                                <span x-text="receipt.issued_date || '—'"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="receipt-accent-section grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_132px]">
+                    <div class="grid gap-3 text-[15px] text-[#3F456A] sm:text-[16px]">
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 text-[#419ED1]">
+                                <x-heroicon-s-user class="h-5 w-5" />
+                            </span>
+                            <p><span class="font-semibold text-[#282773]">Nom :</span> <span x-text="userName"></span></p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 text-[#419ED1]">
+                                <x-heroicon-s-envelope class="h-5 w-5" />
+                            </span>
+                            <p><span class="font-semibold text-[#282773]">Email :</span> <span x-text="userEmail"></span></p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 text-[#419ED1]">
+                                <x-heroicon-s-academic-cap class="h-5 w-5" />
+                            </span>
+                            <p><span class="font-semibold text-[#282773]">Abonnement :</span> <span x-text="subscriptionLabel"></span></p>
+                        </div>
+                    </div>
+                    <div class="mx-auto flex h-[132px] w-[132px] items-center justify-center rounded-[18px] border border-[#DCE6F2] bg-white p-3" x-html="receipt.qrSvg"></div>
+                </div>
+
+                <div class="receipt-accent-section py-6">
+                    <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]">Détails de l'emprunt</h4>
+                    <div class="mt-5 overflow-x-auto">
+                        <table class="min-w-full text-left text-[14px] text-[#4B5074] sm:text-[15px]">
+                            <thead>
+                                <tr class="border-b border-[#D9DDEE] text-[12px] font-semibold text-[#7A82A8] sm:text-[13px]">
+                                    <th class="pb-3 pr-4">Titre du livre</th>
+                                    <th class="pb-3 pr-4">Auteur</th>
+                                    <th class="pb-3 pr-4">Format</th>
+                                    <th class="pb-3 pr-4">Date d'emprunt</th>
+                                    <th class="pb-3">Date de retour</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#EEF1F7]">
+                                <template x-for="(item, index) in receipt.items" :key="'receipt-detail-' + index">
+                                    <tr>
+                                        <td class="py-3 pr-4 font-medium text-[#282773]" x-text="item.title"></td>
+                                        <td class="py-3 pr-4" x-text="item.author"></td>
+                                        <td class="py-3 pr-4" x-text="item.type"></td>
+                                        <td class="py-3 pr-4" x-text="item.borrowed_at"></td>
+                                        <td class="py-3" x-text="item.return_label"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="receipt.items.length === 0">
+                                    <td colspan="5" class="py-4 text-center text-[#7A82A8]">Aucun article trouvé pour ce reçu.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="receipt-accent-section py-6">
+                    <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]">Tarification</h4>
+                    <div class="mt-5 overflow-x-auto">
+                        <table class="min-w-full text-left text-[14px] text-[#4B5074] sm:text-[15px]">
+                            <thead>
+                                <tr class="border-b border-[#D9DDEE] text-[12px] font-semibold text-[#7A82A8] sm:text-[13px]">
+                                    <th class="pb-3 pr-4">Titre du livre</th>
+                                    <th class="pb-3 pr-4">Durée</th>
+                                    <th class="pb-3 pr-4">Prix location/j</th>
+                                    <th class="pb-3 pr-4">Réduction</th>
+                                    <th class="pb-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#EEF1F7]">
+                                <template x-for="(item, index) in receipt.items" :key="'receipt-pricing-' + index">
+                                    <tr>
+                                        <td class="py-3 pr-4 font-medium text-[#282773]" x-text="item.title"></td>
+                                        <td class="py-3 pr-4" x-text="item.days"></td>
+                                        <td class="py-3 pr-4" x-text="item.price_per_day !== null ? formatMoney(item.price_per_day) + ' FCFA' : '-'"></td>
+                                        <td class="py-3 pr-4" x-text="item.discount_label"></td>
+                                        <td class="py-3 text-right font-semibold text-[#282773]" x-text="formatMoney(item.line_total) + ' FCFA'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+                        <div class="text-[15px] text-[#4B5074] sm:text-[16px]">
+                            <div class="font-semibold text-[#282773]">Mode de paiement</div>
+                            <div class="mt-2 font-semibold text-[#419ED1]" x-text="receipt.payment_method_label"></div>
+                        </div>
+                        <div class="space-y-2 text-[15px] text-[#4B5074] sm:text-[16px]">
+                            <div class="flex items-center justify-between">
+                                <span>Sous-total :</span>
+                                <span class="font-semibold text-[#282773]" x-text="formatMoney(receipt.subtotal) + ' FCFA'"></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>Frais de paiement :</span>
+                                <span class="font-semibold text-[#282773]" x-text="receipt.fee > 0 ? formatMoney(receipt.fee) + ' FCFA' : '-'"></span>
+                            </div>
+                            <div class="flex items-center justify-between" x-show="receipt.coupon_discount > 0">
+                                <span>Réduction :</span>
+                                <span class="font-semibold text-[#282773]" x-text="'-' + formatMoney(receipt.coupon_discount) + ' FCFA'"></span>
+                            </div>
+                            <div class="pt-1">
+                                <div class="flex items-center justify-between text-[17px] sm:text-[18px]">
+                                    <span class="font-semibold text-[#282773]">Total à payer :</span>
+                                    <span class="font-semibold text-[#282773]" x-text="formatMoney(receipt.total) + ' FCFA'"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="receipt-accent-section py-6" x-show="receipt.conditions.length > 0">
+                    <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]">Conditions</h4>
+                    <ul class="mt-5 list-disc space-y-2 pl-5 text-[14px] text-[#4B5074] sm:pl-6 sm:text-[15px] marker:text-[#419ED1]">
+                        <template x-for="(condition, index) in receipt.conditions" :key="'receipt-condition-' + index">
+                            <li x-text="condition"></li>
+                        </template>
+                    </ul>
+                </div>
+
+                <div class="border-t border-[#D9DDEE] pt-6">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div class="text-[14px] leading-7 text-[#4B5074] sm:text-[15px]">
+                            <p class="font-semibold text-[#282773]">Merci d'utiliser LibriGo.</p>
+                            <p x-text="receipt.footerText"></p>
+                            <p class="text-[#419ED1]">Support@librigo.com</p>
+                        </div>
+                        <button type="button" @click="window.print()" class="receipt-print-hide inline-flex items-center justify-center rounded-full bg-[#419ED1] px-6 py-3 text-[14px] font-semibold text-white hover:bg-[#2f89bb] sm:min-w-[190px] sm:text-[15px]">
+                            Télécharger le reçu
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     </div>
 
     <style>
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         [x-cloak] { display: none !important; }
+        .receipt-accent-section {
+            border-bottom: 1px solid #d9ddee;
+            border-left: 6px solid #48a9db;
+            padding-left: 1.5rem;
+        }
+        @media (max-width: 640px) {
+            .receipt-accent-section {
+                padding-left: 1rem;
+            }
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .receipt-sheet,
+            .receipt-sheet * {
+                visibility: visible;
+            }
+            .receipt-sheet {
+                position: absolute;
+                inset: 0;
+                margin: 0;
+                width: 100%;
+                max-width: none;
+                border-radius: 0;
+                box-shadow: none;
+                padding: 24px;
+            }
+            .receipt-print-hide {
+                display: none !important;
+            }
+        }
     </style>
+
+    <script>
+        window.loanReceiptViewer = ({ userName, userEmail, subscriptionLabel }) => ({
+            showReceipt: false,
+            userName,
+            userEmail,
+            subscriptionLabel,
+            receipt: {
+                title: '',
+                reference: '',
+                issued_at: '',
+                issued_date: '',
+                status_label: '',
+                payment_method_label: '',
+                currency: 'XOF',
+                subtotal: 0,
+                fee: 0,
+                total: 0,
+                coupon_discount: 0,
+                pickup_at: '—',
+                due_at: '—',
+                items: [],
+                conditions: [],
+                qrSvg: '',
+                footerText: '',
+            },
+            openReceipt(payload) {
+                if (!payload) {
+                    return;
+                }
+
+                const qrSvg = this.buildQrSvg(`${payload.reference || ''}|${this.userEmail}`);
+                const hasPhysicalItems = (payload.items || []).some((item) => item.type === 'Papier');
+                this.receipt = {
+                    ...payload,
+                    issued_date: this.extractIssuedDate(payload.issued_at),
+                    payment_method_label: this.formatPaymentMethod(payload.payment_method),
+                    items: Array.isArray(payload.items) ? payload.items : [],
+                    conditions: Array.isArray(payload.conditions) ? payload.conditions : [],
+                    qrSvg,
+                    footerText: payload.footer_text || (hasPhysicalItems
+                        ? 'Présentez ce reçu à l’administration pour récupérer vos livres.'
+                        : 'Conservez ce reçu pour suivre vos achats et emprunts.'),
+                };
+                this.showReceipt = true;
+            },
+            closeReceipt() {
+                this.showReceipt = false;
+            },
+            formatMoney(value) {
+                return new Intl.NumberFormat('fr-FR').format(Number(value || 0));
+            },
+            formatPaymentMethod(value) {
+                const labels = {
+                    wave: 'Wave',
+                    orange: 'Orange Money',
+                    mtn: 'MTN Money',
+                    moov: 'Moov Money',
+                    penalty: 'À régulariser',
+                    standard: 'Standard',
+                };
+
+                return labels[value] || value || 'Standard';
+            },
+            extractIssuedDate(value) {
+                if (!value) {
+                    return '—';
+                }
+
+                return String(value).split(' ')[0] || value;
+            },
+            buildQrSvg(seed) {
+                const hash = this.hashSeed(seed || 'librigo');
+                const cells = 21;
+                let rects = '';
+
+                const isFinderCell = (row, col, offsetRow, offsetCol) => {
+                    const localRow = row - offsetRow;
+                    const localCol = col - offsetCol;
+                    if (localRow < 0 || localRow > 6 || localCol < 0 || localCol > 6) {
+                        return false;
+                    }
+
+                    const border = localRow === 0 || localRow === 6 || localCol === 0 || localCol === 6;
+                    const core = localRow >= 2 && localRow <= 4 && localCol >= 2 && localCol <= 4;
+
+                    return border || core;
+                };
+
+                for (let row = 0; row < cells; row++) {
+                    for (let col = 0; col < cells; col++) {
+                        const inFinder = isFinderCell(row, col, 0, 0)
+                            || isFinderCell(row, col, 0, cells - 7)
+                            || isFinderCell(row, col, cells - 7, 0);
+
+                        let draw = inFinder;
+
+                        if (!draw) {
+                            const char = hash[(row * cells + col) % hash.length];
+                            draw = parseInt(char, 16) % 2 === 0;
+                        }
+
+                        if (draw) {
+                            rects += `<rect x="${6 + (col * 5)}" y="${6 + (row * 5)}" width="5" height="5" fill="#111111"></rect>`;
+                        }
+                    }
+                }
+
+                return `<svg viewBox="0 0 126 126" class="h-full w-full" aria-hidden="true"><rect width="126" height="126" fill="white"></rect>${rects}</svg>`;
+            },
+            hashSeed(seed) {
+                let hash = '';
+                for (let index = 0; index < seed.length; index += 1) {
+                    hash += seed.charCodeAt(index).toString(16);
+                }
+
+                return hash || 'abc123';
+            },
+        });
+    </script>
 </div>

@@ -1,6 +1,19 @@
 @php
     $user = auth()->user();
     $roleLabel = $user?->role === 'Teacher' ? 'Encadrant' : 'Lecteur';
+    $isCommunitySearchPage = request()->routeIs('community.*');
+    $toMediaUrl = function (?string $path): ?string {
+        if (empty($path)) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/storage/')) {
+            return $path;
+        }
+
+        return \Illuminate\Support\Facades\Storage::url($path);
+    };
+    $avatarUrl = $toMediaUrl($user?->avatar);
 
     $isDashboardActive = request()->routeIs('dashboard');
     $isCommunityActive = request()->is('communaute*') || request()->routeIs('community.*');
@@ -8,6 +21,12 @@
     $isEbooksActive    = request()->is('mes-ebooks*') || request()->routeIs('ebooks.*');
     $isSettingsActive  = request()->is('parametres*') || request()->routeIs('settings.*');
     $isSupportActive   = request()->is('support*') || request()->routeIs('support.*');
+    $dashboardSearchLabel = $isCommunitySearchPage ? 'Rechercher un utilisateur' : 'Rechercher un livre';
+    $dashboardSearchPlaceholder = $isCommunitySearchPage ? 'Rechercher un utilisateur' : 'Rechercher un livre...';
+    $dashboardSearchAction = $isCommunitySearchPage ? route('community.index') : route('catalogue');
+    $dashboardSearchValue = (string) request('q', '');
+    $notificationFeed = collect($dashboardNotifications ?? [])->values();
+    $notificationCount = $notificationFeed->count();
 @endphp
 
 {{-- =========================
@@ -216,13 +235,19 @@
     <div class="h-full flex flex-col">
         <div class="px-4 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center shrink-0">
-                    @if ($user?->avatar)
-                        <img src="{{ $user->avatar }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
+                <a
+                    href="{{ route('settings.edit') }}"
+                    wire:navigate
+                    data-dashboard-mobile-close
+                    class="w-10 h-10 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center shrink-0 transition hover:ring-2 hover:ring-[#3FA4DB]/25"
+                    aria-label="Aller aux paramètres"
+                >
+                    @if ($avatarUrl)
+                        <img src="{{ $avatarUrl }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
                     @else
                         <span class="sr-only">Photo de profil</span>
                     @endif
-                </div>
+                </a>
                 <div class="min-w-0">
                     <p class="text-sm font-semibold text-[#111457] truncate">{{ $user?->first_name }} {{ $user?->last_name }}</p>
                     <p class="text-xs font-medium text-[#8B8BB3]">{{ $roleLabel }}</p>
@@ -309,24 +334,48 @@
             />
         </a>
 
-        <div class="w-10 h-10 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center shrink-0">
-            @if ($user?->avatar)
-                <img src="{{ $user->avatar }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
-            @else
-                <span class="sr-only">Photo de profil</span>
-            @endif
+        <div class="flex items-center gap-2 shrink-0">
+            <button
+                type="button"
+                data-dashboard-notifications-mobile-toggle
+                class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Notifications"
+            >
+                <x-heroicon-o-bell class="w-5 h-5" />
+                <span class="sr-only">Notifications</span>
+                <span
+                    data-dashboard-notifications-mobile-badge
+                    class="{{ $notificationCount > 0 ? '' : 'hidden ' }}absolute right-[0.1rem] top-[0.15rem] inline-flex min-w-[1.05rem] items-center justify-center rounded-full bg-[#3FA4DB] px-1 py-[2px] text-[10px] font-semibold leading-none text-white"
+                >
+                    {{ min($notificationCount, 9) }}{{ $notificationCount > 9 ? '+' : '' }}
+                </span>
+            </button>
+
+            <a
+                href="{{ route('settings.edit') }}"
+                wire:navigate
+                class="w-10 h-10 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center transition hover:ring-2 hover:ring-[#3FA4DB]/25"
+                aria-label="Aller aux paramètres"
+            >
+                @if ($avatarUrl)
+                    <img src="{{ $avatarUrl }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
+                @else
+                    <span class="sr-only">Photo de profil</span>
+                @endif
+            </a>
         </div>
     </div>
 
     <div class="px-4 pb-3">
-        <form action="{{ route('catalogue') }}" method="GET">
-            <label for="dashboard-search-mobile" class="sr-only">Rechercher un livre</label>
+        <form action="{{ $dashboardSearchAction }}" method="GET">
+            <label for="dashboard-search-mobile" class="sr-only">{{ $dashboardSearchLabel }}</label>
             <div class="relative rounded-full bg-[#F5F5F5] focus-within:ring-2 focus-within:ring-[#419ED1]/40 transition">
                 <input
                     id="dashboard-search-mobile"
                     name="q"
                     type="text"
-                    placeholder="Rechercher un livre..."
+                    value="{{ $dashboardSearchValue }}"
+                    placeholder="{{ $dashboardSearchPlaceholder }}"
                     class="w-full bg-transparent border-none rounded-full px-4 py-2.5 pr-11 text-sm text-slate-700 placeholder:text-slate-400 focus:ring-0 focus:outline-none"
                 />
                 <button type="submit" class="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition">
@@ -392,14 +441,15 @@
 
         {{-- Barre de recherche --}}
         <div class="flex justify-center">
-            <form action="{{ route('catalogue') }}" method="GET" class="w-full max-w-2xl">
-                <label for="dashboard-search" class="sr-only">Rechercher un livre</label>
+            <form action="{{ $dashboardSearchAction }}" method="GET" class="w-full max-w-2xl">
+                <label for="dashboard-search" class="sr-only">{{ $dashboardSearchLabel }}</label>
                 <div class="relative rounded-full bg-[#F5F5F5] focus-within:ring-2 focus-within:ring-[#419ED1]/40 transition">
                     <input
                         id="dashboard-search"
                         name="q"
                         type="text"
-                        placeholder="Rechercher un livre..."
+                        value="{{ $dashboardSearchValue }}"
+                        placeholder="{{ $dashboardSearchPlaceholder }}"
                         class="w-full bg-transparent border-none rounded-full px-5 py-3 pr-12 text-sm text-slate-700 placeholder:text-slate-400 focus:ring-0 focus:outline-none"
                     />
                     <button type="submit" class="absolute inset-y-0 right-4 flex items-center text-slate-400 hover:text-slate-600 transition">
@@ -412,10 +462,73 @@
 
         {{-- Espace user --}}
         <div class="flex items-center justify-end gap-10">
-            <button type="button" class="relative text-slate-500 hover:text-slate-700 transition" aria-label="Notifications">
-                <x-heroicon-o-bell class="w-5 h-5" />
-                <span class="sr-only">Notifications</span>
-            </button>
+            <div class="relative">
+                <button
+                    type="button"
+                    id="dashboardNotificationsToggle"
+                    class="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                    aria-label="Notifications"
+                    aria-expanded="false"
+                    aria-controls="dashboardNotificationsPanel"
+                >
+                    <x-heroicon-o-bell class="w-5 h-5" />
+                    <span class="sr-only">Notifications</span>
+                    <span
+                        id="dashboardNotificationsBadge"
+                        class="{{ $notificationCount > 0 ? '' : 'hidden ' }}absolute right-[0.1rem] top-[0.2rem] inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-[#3FA4DB] px-1 py-[2px] text-[10px] font-semibold leading-none text-white"
+                    >
+                        {{ min($notificationCount, 9) }}{{ $notificationCount > 9 ? '+' : '' }}
+                    </span>
+                </button>
+
+                <div
+                    id="dashboardNotificationsPanel"
+                    class="dashboard-notifications-panel hidden absolute right-0 top-14 z-[80] w-[24.5rem] overflow-hidden rounded-[1.45rem] border border-[#E2E8F2] bg-white shadow-[0_26px_60px_rgba(15,35,70,0.16)]"
+                    role="dialog"
+                    aria-label="Centre de notifications"
+                >
+                    <div class="flex items-center justify-between border-b border-[#E6EAF2] px-5 py-4">
+                        <h3 class="text-[1.05rem] font-semibold text-[#17195B]">Notifications</h3>
+                        <button
+                            type="button"
+                            data-dashboard-notifications-mark-all
+                            class="text-sm font-medium text-[#3FA4DB] transition hover:text-[#2F92C8]"
+                        >
+                            Marquer comme lues
+                        </button>
+                    </div>
+
+                    <div class="border-b border-[#EEF1F6] bg-[#F5F7FB] px-5 py-2.5">
+                        <p class="text-sm font-medium text-[#8B8FB0]">Aujourd'hui</p>
+                    </div>
+
+                    <div class="max-h-[25rem] overflow-y-auto">
+                        @forelse ($notificationFeed as $notification)
+                            @include('layouts.partials.dashboard-notification-item', [
+                                'notification' => $notification,
+                                'extraClasses' => 'border-b border-[#EEF1F6]',
+                            ])
+                        @empty
+                            <div class="px-5 py-10 text-center">
+                                <p class="text-base font-semibold text-[#17195B]">Aucune notification</p>
+                                <p class="mt-2 text-sm text-[#8B8FB0]">
+                                    Les alertes sur vos prêts, paiements et ebooks apparaîtront ici.
+                                </p>
+                            </div>
+                        @endforelse
+                    </div>
+
+                    <div class="border-t border-[#E6EAF2] px-5 py-4">
+                        <button
+                            type="button"
+                            id="dashboardNotificationsOpenModal"
+                            class="text-[0.97rem] font-semibold text-[#17195B] transition hover:text-[#3FA4DB]"
+                        >
+                            Voir toutes les notifications
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <div class="flex items-center gap-4">
                 <div class="leading-tight">
@@ -427,18 +540,75 @@
                     </div>
                 </div>
 
-                <div class="w-12 h-12 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center">
-                    @if ($user?->avatar)
-                        <img src="{{ $user->avatar }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
+                <a
+                    href="{{ route('settings.edit') }}"
+                    wire:navigate
+                    class="w-12 h-12 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center transition hover:ring-2 hover:ring-[#3FA4DB]/25"
+                    aria-label="Aller aux paramètres"
+                >
+                    @if ($avatarUrl)
+                        <img src="{{ $avatarUrl }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
                     @else
                         <span class="sr-only">Photo de profil</span>
                     @endif
-                </div>
+                </a>
             </div>
         </div>
     </div>
 </header>
 <div class="dashboard-topbar-spacer hidden lg:block"></div>
+
+<div
+    id="dashboardNotificationsModal"
+    class="hidden fixed inset-0 z-[120] bg-[#0B173233] px-4 py-6 backdrop-blur-[2px] sm:px-6 lg:px-8"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dashboardNotificationsModalTitle"
+>
+    <div class="flex min-h-full items-center justify-center">
+        <div class="dashboard-notifications-modal-panel w-full max-w-3xl overflow-hidden rounded-[1.75rem] border border-[#DDE5F0] bg-white shadow-[0_30px_80px_rgba(15,35,70,0.18)]">
+            <div class="flex items-center justify-between gap-4 border-b border-[#E6EAF2] px-5 py-4 sm:px-7 sm:py-5">
+                <div>
+                    <h2 id="dashboardNotificationsModalTitle" class="mt-1 text-xl font-semibold text-[#17195B]">Toutes les notifications</h2>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button
+                        type="button"
+                        data-dashboard-notifications-mark-all
+                        class="rounded-full bg-[#F2F7FB] px-4 py-2 text-sm font-semibold text-[#17195B] transition hover:bg-[#E4F1F8] hover:text-[#3FA4DB]"
+                    >
+                        Marquer comme lues
+                    </button>
+                    <button
+                        type="button"
+                        id="dashboardNotificationsModalClose"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                        aria-label="Fermer les notifications"
+                    >
+                        <x-heroicon-o-x-mark class="h-6 w-6" />
+                    </button>
+                </div>
+            </div>
+
+            <div class="max-h-[min(70vh,44rem)] overflow-y-auto">
+                @forelse ($notificationFeed as $notification)
+                    @include('layouts.partials.dashboard-notification-item', [
+                        'notification' => $notification,
+                        'extraClasses' => 'border-b border-[#EEF1F6] last:border-b-0',
+                    ])
+                @empty
+                    <div class="px-6 py-16 text-center sm:px-8">
+                        <p class="text-lg font-semibold text-[#17195B]">Aucune notification</p>
+                        <p class="mt-2 text-sm text-[#8B8FB0]">
+                            Les alertes sur vos prêts, paiements et ebooks apparaîtront ici.
+                        </p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+</div>
 
 {{-- =========================
     STYLES
@@ -481,6 +651,10 @@
         overflow: hidden;
     }
 
+    body.dashboard-modal-open {
+        overflow: hidden;
+    }
+
     body.dashboard-mobile-menu-open .dashboard-mobile-overlay {
         opacity: 1;
         pointer-events: auto;
@@ -488,6 +662,23 @@
 
     body.dashboard-mobile-menu-open .dashboard-mobile-sidebar {
         transform: translateX(0);
+    }
+
+    .dashboard-notification-item[data-read="0"] {
+        background: #f5fbff;
+    }
+
+    .dashboard-notification-item[data-read="1"] {
+        background: #ffffff;
+    }
+
+    .dashboard-notification-item[data-read="1"] .dashboard-notification-dot {
+        opacity: 0.35;
+    }
+
+    #dashboardNotificationsToggle[aria-expanded="true"] {
+        color: #3FA4DB;
+        background: rgba(63, 164, 219, 0.1);
     }
 
     /* labels hidden by default (collapsed) */
@@ -607,6 +798,18 @@
         const mobileMenuClose = document.getElementById('dashboardMobileMenuClose');
         const mobileOverlay = document.getElementById('dashboardMobileOverlay');
         const mobileCloseLinks = document.querySelectorAll('[data-dashboard-mobile-close]');
+        const notificationsToggle = document.getElementById('dashboardNotificationsToggle');
+        const mobileNotificationsToggle = document.querySelector('[data-dashboard-notifications-mobile-toggle]');
+        const notificationsPanel = document.getElementById('dashboardNotificationsPanel');
+        const notificationBadges = [
+            document.getElementById('dashboardNotificationsBadge'),
+            document.querySelector('[data-dashboard-notifications-mobile-badge]'),
+        ].filter(Boolean);
+        const notificationsModal = document.getElementById('dashboardNotificationsModal');
+        const notificationsOpenModal = document.getElementById('dashboardNotificationsOpenModal');
+        const notificationsModalClose = document.getElementById('dashboardNotificationsModalClose');
+        const notificationsMarkAllButtons = document.querySelectorAll('[data-dashboard-notifications-mark-all]');
+        const notificationStorageKey = 'dashboard.notifications.read.' + String(@json($user?->id ?? 'guest'));
 
         // default: collapsed, but restore from localStorage if present
         let isCollapsed = true;
@@ -671,6 +874,70 @@
             mobileMenuToggle?.setAttribute('aria-expanded', 'true');
         };
 
+        const notificationItems = () => Array.from(
+            document.querySelectorAll('[data-dashboard-notification-id]')
+        );
+
+        const getReadMap = () => {
+            try {
+                return JSON.parse(localStorage.getItem(notificationStorageKey) || '{}');
+            } catch (_) {
+                return {};
+            }
+        };
+
+        const setReadMap = (map) => {
+            localStorage.setItem(notificationStorageKey, JSON.stringify(map));
+        };
+
+        const updateNotificationBadge = (count) => {
+            notificationBadges.forEach((badge) => {
+                if (count <= 0) {
+                    badge.classList.add('hidden');
+                    badge.textContent = '';
+                    return;
+                }
+
+                badge.classList.remove('hidden');
+                badge.textContent = count > 9 ? '9+' : String(count);
+            });
+        };
+
+        const applyNotificationReadState = () => {
+            const readMap = getReadMap();
+            const unreadIds = new Set();
+
+            notificationItems().forEach((item) => {
+                const notificationId = item.dataset.dashboardNotificationId;
+                const isRead = readMap[notificationId] === true;
+                item.dataset.read = isRead ? '1' : '0';
+                if (!isRead) unreadIds.add(notificationId);
+            });
+
+            updateNotificationBadge(unreadIds.size);
+        };
+
+        const closeNotifications = () => {
+            notificationsPanel?.classList.add('hidden');
+            notificationsToggle?.setAttribute('aria-expanded', 'false');
+        };
+
+        const openNotifications = () => {
+            notificationsPanel?.classList.remove('hidden');
+            notificationsToggle?.setAttribute('aria-expanded', 'true');
+        };
+
+        const closeNotificationsModal = () => {
+            notificationsModal?.classList.add('hidden');
+            body.classList.remove('dashboard-modal-open');
+        };
+
+        const openNotificationsModal = () => {
+            closeNotifications();
+            notificationsModal?.classList.remove('hidden');
+            body.classList.add('dashboard-modal-open');
+        };
+
         mobileMenuToggle?.addEventListener('click', () => {
             if (body.classList.contains(mobileOpenClass)) {
                 closeMobileMenu();
@@ -682,6 +949,74 @@
         mobileMenuClose?.addEventListener('click', closeMobileMenu);
         mobileOverlay?.addEventListener('click', closeMobileMenu);
         mobileCloseLinks.forEach((link) => link.addEventListener('click', closeMobileMenu));
+
+        applyNotificationReadState();
+
+        notificationsToggle?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (notificationsPanel?.classList.contains('hidden')) {
+                openNotifications();
+                return;
+            }
+
+            closeNotifications();
+        });
+
+        mobileNotificationsToggle?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            openNotificationsModal();
+        });
+
+        notificationsOpenModal?.addEventListener('click', () => {
+            openNotificationsModal();
+        });
+
+        notificationsModalClose?.addEventListener('click', () => {
+            closeNotificationsModal();
+        });
+
+        notificationsMarkAllButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const readMap = getReadMap();
+                notificationItems().forEach((item) => {
+                    readMap[item.dataset.dashboardNotificationId] = true;
+                });
+                setReadMap(readMap);
+                applyNotificationReadState();
+            });
+        });
+
+        notificationItems().forEach((item) => {
+            item.addEventListener('click', () => {
+                const readMap = getReadMap();
+                readMap[item.dataset.dashboardNotificationId] = true;
+                setReadMap(readMap);
+                applyNotificationReadState();
+                closeNotifications();
+                closeNotificationsModal();
+            });
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!notificationsPanel || !notificationsToggle) return;
+            if (notificationsPanel.contains(event.target) || notificationsToggle.contains(event.target)) return;
+            closeNotifications();
+        });
+
+        notificationsModal?.addEventListener('click', (event) => {
+            if (event.target === notificationsModal) {
+                closeNotificationsModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            closeNotifications();
+            closeNotificationsModal();
+        });
 
         // Logout confirm modal
         const logoutButtons = [
@@ -724,6 +1059,7 @@
             if (event.key !== 'Escape') return;
             closeMobileMenu();
             closeLogoutModal();
+            closeNotifications();
         });
 
         syncViewportState();

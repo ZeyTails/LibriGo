@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\BookReviewController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookAvailabilityAlertController;
 use App\Http\Controllers\BookAccessController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PedagogicalResourceController;
 use App\Http\Controllers\ReadingProgressController;
 use App\Mail\TestMail;
 
@@ -27,6 +29,9 @@ Route::delete('/cart/remove', [CartController::class, 'destroy'])->name('cart.re
 
 // Détails produit (livre) avec URL id+slug
 Route::get('/livre/{book}-{slug}', [BookController::class, 'show'])->where(['book' => '[0-9]+'])->name('books.show');
+Route::get('/support-pedagogique/{resource}-{slug}', [PedagogicalResourceController::class, 'show'])
+    ->where(['resource' => '[0-9]+'])
+    ->name('pedagogical-resources.show');
 // Lecteur protégé + flux de téléchargement signé
 Route::get('/livre/{book}/lire', [BookAccessController::class, 'reader'])
     ->where(['book' => '[0-9]+'])
@@ -46,7 +51,7 @@ Route::get('/dashboard', DashboardController::class)
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/communaute', [ProfileController::class, 'edit'])->name('community.index');
+    Route::get('/communaute', [ProfileController::class, 'community'])->name('community.index');
     Route::get('/parametres', [ProfileController::class, 'settings'])->name('settings.edit');
     Route::patch('/parametres', [ProfileController::class, 'update'])->name('settings.update');
     Route::delete('/parametres', [ProfileController::class, 'destroy'])->name('settings.destroy');
@@ -55,7 +60,9 @@ Route::middleware('auth')->group(function () {
 
     // Mes prêts
     Route::get('/mes-prets', \App\Livewire\LoansIndex::class)->name('loans.index');
-
+    Route::get('/mes-ebooks', \App\Livewire\EbooksIndex::class)->name('ebooks.index');
+    Route::get('/mes-ebooks/supports-pedagogiques/creer', \App\Livewire\PedagogicalResourceCreate::class)->name('pedagogical-resources.create');
+    Route::get('/mes-ebooks/supports-pedagogiques/{resource}/modifier', \App\Livewire\PedagogicalResourceEdit::class)->name('pedagogical-resources.edit');
     // Avis (note obligatoire, commentaire optionnel)
     Route::post('/books/{book}/review', [BookReviewController::class, 'store'])->name('books.review.store');
     Route::delete('/books/{book}/review', [BookReviewController::class, 'destroy'])->name('books.review.destroy');
@@ -63,6 +70,9 @@ Route::middleware('auth')->group(function () {
     // Favoris
     Route::post('/books/{book}/favorite', [FavoriteController::class, 'store'])->name('books.favorite.store');
     Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy'])->name('books.favorite.destroy');
+    Route::post('/books/{book}/availability-alert', [BookAvailabilityAlertController::class, 'store'])
+        ->whereNumber('book')
+        ->name('books.availability-alert.store');
 
     // Progression de lecture
     Route::get('/books/{book}/progress', [ReadingProgressController::class, 'show'])

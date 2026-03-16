@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Teacher;
+use App\Models\User;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,12 +19,108 @@ use Illuminate\View\View;
 class ProfileController extends Controller
 {
     /**
-     * Display the user's profile form.
+     * Display the community directory page.
      */
-    public function edit(Request $request): View
+    public function community(Request $request): View
     {
-        return view('profile.edit', [
-            'user' => $request->user(),
+        $currentUser = $request->user()->loadMissing([
+            'student:id,user_id,major,level',
+            'teacher:id,user_id,departments,specializations',
+        ]);
+        $search = trim((string) $request->query('q', ''));
+        $searchLike = '%'.addcslashes($search, '\\%_').'%';
+        $communityFilters = ['all' => 'Tous'];
+        $studentDepartment = null;
+        $studentLevel = null;
+        $teacherDepartments = [];
+
+        if ($currentUser->isStudent() && $currentUser->student !== null) {
+            $studentDepartment = filled($currentUser->student->major) ? $currentUser->student->major : null;
+            $studentLevel = filled($currentUser->student->level) ? $currentUser->student->level : null;
+
+            if ($studentDepartment !== null) {
+                $communityFilters['same_department'] = 'Même département';
+            }
+
+            if (filled($currentUser->student->level)) {
+                $communityFilters['same_level'] = 'Même niveau';
+            }
+        }
+
+        if ($currentUser->isTeacher() && $currentUser->teacher !== null) {
+            $teacherDepartments = collect($currentUser->teacher->departments ?? [])
+                ->filter(fn ($department) => filled($department))
+                ->values()
+                ->all();
+
+            if ($teacherDepartments !== []) {
+                $communityFilters['same_department'] = 'Même département';
+            }
+        }
+
+        $activeFilter = (string) $request->query('filter', 'all');
+
+        if (! array_key_exists($activeFilter, $communityFilters)) {
+            $activeFilter = 'all';
+        }
+
+        $users = User::query()
+            ->with([
+                'student:id,user_id,major,level',
+                'teacher:id,user_id,departments,specializations',
+            ])
+            ->when(
+                $activeFilter === 'same_department',
+                function ($query) use ($studentDepartment, $teacherDepartments) {
+                    $query
+                        ->where('role', 'Student')
+                        ->whereHas('student', function ($studentQuery) use ($studentDepartment, $teacherDepartments) {
+                            if ($studentDepartment !== null) {
+                                $studentQuery->where('major', $studentDepartment);
+
+                                return;
+                            }
+
+                            if ($teacherDepartments !== []) {
+                                $studentQuery->whereIn('major', $teacherDepartments);
+
+                                return;
+                            }
+
+                            $studentQuery->whereRaw('1 = 0');
+                        });
+                }
+            )
+            ->when(
+                $activeFilter === 'same_level' && $studentLevel !== null,
+                fn ($query) => $query->whereHas(
+                    'student',
+                    fn ($studentQuery) => $studentQuery->where('level', $studentLevel)
+                )
+            )
+            ->when($search !== '', function ($query) use ($search, $searchLike) {
+                $query
+                    ->where(function ($innerQuery) use ($searchLike) {
+                        $innerQuery
+                            ->where('username', 'like', $searchLike)
+                            ->orWhere('first_name', 'like', $searchLike)
+                            ->orWhere('last_name', 'like', $searchLike);
+                    })
+                    ->orderByRaw(
+                        "CASE WHEN username LIKE ? THEN 0 WHEN username LIKE ? THEN 1 ELSE 2 END",
+                        [$search, $searchLike]
+                    );
+            })
+            ->orderBy('username')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('community.index', [
+            'user' => $currentUser,
+            'users' => $users,
+            'search' => $search,
+            'communityFilters' => $communityFilters,
+            'activeFilter' => $activeFilter,
         ]);
     }
 
@@ -76,13 +173,30 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
         $isNotificationsForm = $request->boolean('notifications_form');
-        $user = $request->user()->loadMissing(['student', 'teacher']);
 
         if ($isNotificationsForm) {
+            $user = $request->user();
+            $subscriptions = (array) ($user->subscriptions ?? []);
+            $subscriptions['email'] = [
+                'due_date' => $request->boolean('notif_due_date'),
+                'promotions' => $request->boolean('notif_promotions'),
+                'password_changed' => $request->boolean('notif_password_changed'),
+            ];
+            $subscriptions['in_app'] = [
+                'recommendations' => $request->boolean('notif_recommendations'),
+                'new_books' => $request->boolean('notif_new_books'),
+            ];
+
+            $user->forceFill([
+                'subscriptions' => $subscriptions,
+            ])->save();
+
             return Redirect::back()->with('status', 'notifications-updated');
         }
+
+        $validated = $request->validated();
+        $user = $request->user()->loadMissing(['student', 'teacher']);
 
         // Backward compatibility with legacy "name" input.
         if (!empty($validated['name']) && empty($validated['first_name'])) {
@@ -127,12 +241,18 @@ class ProfileController extends Controller
      */
     public function updateMedia(Request $request): RedirectResponse
     {
-        $request->validate([
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_avatar' => ['nullable', 'boolean'],
             'remove_banner' => ['nullable', 'boolean'],
         ]);
+
+        if ($validator->fails()) {
+            return Redirect::route('settings.edit')
+                ->withErrors($validator)
+                ->withInput();
+        }
 
         $user = $request->user();
 

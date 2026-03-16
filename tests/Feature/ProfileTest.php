@@ -19,7 +19,110 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->get('/communaute');
 
-        $response->assertOk();
+        $response
+            ->assertOk()
+            ->assertSee('Communaute')
+            ->assertSee('Rechercher un utilisateur', false);
+    }
+
+    public function test_community_search_returns_matching_users(): void
+    {
+        $user = User::factory()->create();
+        $matchingUser = User::factory()->create([
+            'username' => 'ZeyTails',
+            'first_name' => 'Bamba',
+            'last_name' => 'Mohamed',
+        ]);
+        $otherUser = User::factory()->create([
+            'username' => 'AtlasReader',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/communaute?q=Zey');
+
+        $response
+            ->assertOk()
+            ->assertSee($matchingUser->username)
+            ->assertDontSee($otherUser->username);
+    }
+
+    public function test_student_can_filter_community_by_same_level(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'Student',
+        ]);
+        $user->student()->create([
+            'major' => 'ITER',
+            'level' => 'Licence 3',
+        ]);
+
+        $sameLevelUser = User::factory()->create([
+            'username' => 'same.level.reader',
+            'role' => 'Student',
+        ]);
+        $sameLevelUser->student()->create([
+            'major' => 'GCV',
+            'level' => 'Licence 3',
+        ]);
+
+        $otherLevelUser = User::factory()->create([
+            'username' => 'other.level.reader',
+            'role' => 'Student',
+        ]);
+        $otherLevelUser->student()->create([
+            'major' => 'ITER',
+            'level' => 'Master 1',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/communaute?filter=same_level');
+
+        $response
+            ->assertOk()
+            ->assertSee('Même niveau')
+            ->assertSee($sameLevelUser->username)
+            ->assertDontSee($otherLevelUser->username);
+    }
+
+    public function test_student_can_filter_community_by_same_department(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'Student',
+        ]);
+        $user->student()->create([
+            'major' => 'ITER',
+            'level' => 'Licence 3',
+        ]);
+
+        $sameDepartmentUser = User::factory()->create([
+            'username' => 'same.department.reader',
+            'role' => 'Student',
+        ]);
+        $sameDepartmentUser->student()->create([
+            'major' => 'ITER',
+            'level' => 'Master 1',
+        ]);
+
+        $otherDepartmentUser = User::factory()->create([
+            'username' => 'other.department.reader',
+            'role' => 'Student',
+        ]);
+        $otherDepartmentUser->student()->create([
+            'major' => 'GCV',
+            'level' => 'Licence 3',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/communaute?filter=same_department');
+
+        $response
+            ->assertOk()
+            ->assertSee('Même département')
+            ->assertSee($sameDepartmentUser->username)
+            ->assertDontSee($otherDepartmentUser->username);
     }
 
     public function test_student_profile_information_can_be_updated(): void
@@ -146,5 +249,40 @@ class ProfileTest extends TestCase
             ->assertRedirect('/parametres');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_notification_preferences_can_be_updated(): void
+    {
+        $user = User::factory()->create([
+            'subscriptions' => null,
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->from('/parametres')
+            ->patch('/parametres', [
+                'notifications_form' => '1',
+                'notif_due_date' => '1',
+                'notif_password_changed' => '1',
+                'notif_recommendations' => '1',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/parametres');
+
+        $user->refresh();
+
+        $this->assertSame([
+            'email' => [
+                'due_date' => true,
+                'promotions' => false,
+                'password_changed' => true,
+            ],
+            'in_app' => [
+                'recommendations' => true,
+                'new_books' => false,
+            ],
+        ], $user->subscriptions);
     }
 }

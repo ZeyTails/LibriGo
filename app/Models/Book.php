@@ -58,6 +58,11 @@ class Book extends Model
         return $this->hasMany(BookView::class);
     }
 
+    public function availabilityAlerts()
+    {
+        return $this->hasMany(BookAvailabilityAlert::class);
+    }
+
     /**
      * Effective price considering DRM-free digital editions.
      * NoDRM => free (0), otherwise uses discount_price or price.

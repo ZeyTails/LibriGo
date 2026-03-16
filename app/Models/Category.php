@@ -15,5 +15,9 @@ class Category extends Model
     {
         return $this->hasMany(Book::class);
     }
-}
 
+    public function pedagogicalResources()
+    {
+        return $this->hasMany(PedagogicalResource::class);
+    }
+}

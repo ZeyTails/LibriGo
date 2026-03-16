@@ -1,5 +1,7 @@
 <x-app-layout>
     @php
+        $contentType = $contentType ?? 'books';
+        $catalogueItems = $catalogueItems ?? $books ?? collect();
         $cartLookup = [];
         foreach ((array) session('cart.items', []) as $row) {
             $key = (($row['type'] ?? '') . '-' . ($row['book_id'] ?? '')) ?? null;
@@ -53,7 +55,9 @@
             <div class="mt-4 flex items-center justify-between flex-wrap gap-3">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-semibold text-[#282773]">Catalogue</h1>
-                    <p class="mt-1 text-gray-600">Affinez votre recherche et parcourez les ouvrages</p>
+                    <p class="mt-1 text-gray-600">
+                        {{ $contentType === 'pedagogical' ? 'Affinez votre recherche et parcourez les supports pédagogiques' : 'Affinez votre recherche et parcourez les ouvrages' }}
+                    </p>
                 </div>
             </div>
 
@@ -68,7 +72,7 @@
                 <!-- Barre de contrôle -->
                 <div class="flex items-center gap-3 md:justify-between flex-nowrap md:flex-wrap rounded-lg border p-3">
                     <div class="text-sm text-[#282773] flex-1 min-w-0 truncate md:flex-initial">
-                        @php $total = method_exists($books, 'total') ? $books->total() : $books->count(); @endphp
+                        @php $total = method_exists($catalogueItems, 'total') ? $catalogueItems->total() : $catalogueItems->count(); @endphp
                         Affichage de {{ $total }} résultats
                     </div>
                     <!-- Actions mobile: Filtres + Options (sur une ligne, à droite) -->
@@ -245,10 +249,171 @@
                     </div>
                 </div>
 
-                <!-- Liste/Grid des livres -->
+                <!-- Liste/Grid du catalogue -->
 
-                {{-- Grille --}}
-                @if (($view ?? request('view', 'list')) === 'grid')
+                @if ($contentType === 'pedagogical')
+                    @if (($view ?? request('view', 'list')) === 'grid')
+                        <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-5">
+                            @forelse ($pedagogicalResources as $resource)
+                                @php
+                                    $slugParam = $resource->slug ?? \Illuminate\Support\Str::slug($resource->title);
+                                    $detailUrl = route('pedagogical-resources.show', ['resource' => $resource, 'slug' => $slugParam]);
+                                    $authorName = trim((string) optional($resource->uploader)->full_name);
+                                    $authorName = $authorName !== '' ? $authorName : (optional($resource->uploader)->username ?? optional($resource->uploader)->email ?? 'Professeur');
+                                    $typeLabel = ($pedagogicalTypeOptions[$resource->type] ?? null) ?: \Illuminate\Support\Str::headline(str_replace('-', ' ', (string) $resource->type));
+                                    $publishedAt = $resource->published_at ?? $resource->created_at;
+                                    $metaLabel = $resource->category?->name ?? ($resource->department_code ?: 'Support pédagogique');
+                                    $displayTitle = 'Support pédagogique - ' . $resource->title;
+                                @endphp
+                                <div class="group border rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
+                                    <div class="relative">
+                                        <a href="{{ $detailUrl }}" wire:navigate class="block">
+                                            <div class="aspect-[4.5/6] bg-[#e6eaf2] overflow-hidden flex items-center justify-center border border-[#dcdbe7] relative text-slate-400">
+                                                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                                </svg>
+                                            </div>
+                                        </a>
+                                    </div>
+                                    <div class="p-4 flex flex-col flex-1">
+                                        <div class="flex-1">
+                                            <div class="mt-1 min-h-[48px] flex items-center justify-center">
+                                                <h3 class="text-[16px] font-semibold text-[#282773] text-center line-clamp-2">
+                                                    {{ $displayTitle }}
+                                                </h3>
+                                            </div>
+                                            <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+                                                <span class="inline-flex items-center rounded-full bg-[#419ED114] px-3 py-1 text-[11px] font-semibold text-[#419ED1]">
+                                                    Support pédagogique
+                                                </span>
+                                                <span class="inline-flex items-center rounded-full bg-[#28277310] px-3 py-1 text-[11px] font-semibold text-[#282773]">
+                                                    {{ $typeLabel }}
+                                                </span>
+                                            </div>
+                                            <div class="mt-2 text-sm text-[#282773BF] text-center item-center uppercase">{{ $authorName }}</div>
+                                            <div class="mt-2 flex flex-wrap items-center justify-center gap-2 w-full text-[13px] text-[#282773BF]">
+                                                <span class="shrink-0">{{ optional($publishedAt)->format('Y') ?: '—' }}</span>
+                                                <span class="text-gray-300 shrink-0">|</span>
+                                                <span class="shrink-0">Numérique</span>
+                                                <span class="text-gray-300 shrink-0 hidden md:inline">|</span>
+                                                <span class="order-2 basis-full w-full text-center truncate max-w-[12rem] md:order-none md:basis-auto md:w-auto md:max-w-none">
+                                                    {{ $metaLabel }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="mt-auto">
+                                            <div class="mt-4 flex items-center justify-center gap-2 text-left">
+                                                <span class="md:text-[20px] text-[16px] font-extrabold text-[#419ED1]">Gratuit</span>
+                                                <span class="text-gray-300">|</span>
+                                                <a href="{{ $detailUrl }}" wire:navigate class="text-sm text-[#419ED1] hover:underline">Détails</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="col-span-full text-sm text-gray-600 text-center">Aucun support pédagogique.</div>
+                            @endforelse
+                        </div>
+                    @else
+                        <div class="mt-6 space-y-4">
+                            @forelse ($pedagogicalResources as $resource)
+                                @php
+                                    $slugParam = $resource->slug ?? \Illuminate\Support\Str::slug($resource->title);
+                                    $detailUrl = route('pedagogical-resources.show', ['resource' => $resource, 'slug' => $slugParam]);
+                                    $authorName = trim((string) optional($resource->uploader)->full_name);
+                                    $authorName = $authorName !== '' ? $authorName : (optional($resource->uploader)->username ?? optional($resource->uploader)->email ?? 'Professeur');
+                                    $typeLabel = ($pedagogicalTypeOptions[$resource->type] ?? null) ?: \Illuminate\Support\Str::headline(str_replace('-', ' ', (string) $resource->type));
+                                    $publishedAt = $resource->published_at ?? $resource->created_at;
+                                    $displayTitle = 'Support pédagogique - ' . $resource->title;
+                                    $summary = $resource->description ?: 'Support pédagogique mis à disposition par l’enseignant pour consultation numérique.';
+                                @endphp
+                                <div class="border rounded-xl p-5 sm:p-7 flex flex-col sm:flex-row gap-4 bg-white shadow-sm hover:shadow-md transition-shadow">
+                                    <a href="{{ $detailUrl }}" wire:navigate class="block">
+                                        <div class="w-full h-[220px] sm:w-[134px] sm:h-[200px] bg-[#e6eaf2] overflow-hidden flex items-center justify-center rounded border border-[#dcdbe7] text-slate-400">
+                                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                            </svg>
+                                        </div>
+                                    </a>
+                                    <div class="flex-1 min-w-0 sm:ml-2">
+                                        <div class="flex flex-wrap items-center gap-2 text-[14px] font-regular text-[#419ED1]">
+                                            <span class="inline-flex items-center rounded-full bg-[#419ED114] px-3 py-1 text-[11px] font-semibold text-[#419ED1]">
+                                                Support pédagogique
+                                            </span>
+                                            <span class="inline-flex items-center rounded-full bg-[#28277310] px-3 py-1 text-[11px] font-semibold text-[#282773]">
+                                                {{ $typeLabel }}
+                                            </span>
+                                        </div>
+                                        <h3 class="mt-2 text-[20px] font-semibold text-[#282773]">{{ $displayTitle }}</h3>
+                                        <p class="mt-1 text-[14px] font-regular text-[#282773BF] md:max-w-[100ch] line-clamp-3">{{ $summary }}</p>
+                                        <div class="mt-5 sm:mt-7 flex items-center justify-between gap-4 flex-wrap">
+                                            <dl class="grid grid-cols-3 sm:grid-cols-6 gap-x-6 gap-y-2 md:flex md:items-center md:gap-x-6 md:gap-y-0 text-[14px] font-regular text-[#282773]">
+                                                <div class="md:flex-1 md:min-w-0">
+                                                    <dt class="text-[14px] font-regular text-[#282773BF]">Auteur</dt>
+                                                    <dd class="font-medium whitespace-normal break-words md:whitespace-nowrap md:break-normal md:overflow-hidden md:text-ellipsis">{{ $authorName }}</dd>
+                                                </div>
+                                                <div class="md:ml-auto md:flex-none">
+                                                    <dt class="text-[14px] font-regular text-[#282773BF]">Année</dt>
+                                                    <dd class="font-medium md:whitespace-nowrap">{{ optional($publishedAt)->format('Y') ?: '—' }}</dd>
+                                                </div>
+                                                <div class="md:flex-none">
+                                                    <dt class="text-[14px] font-regular text-[#282773BF]">Format</dt>
+                                                    <dd class="font-medium md:whitespace-nowrap">Numérique</dd>
+                                                </div>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                    <div class="relative pr-4 md:pr-10 w-full md:w-[240px] hidden md:block">
+                                        <div class="absolute top-0 right-0 text-right">
+                                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                                @if ($resource->category?->name)
+                                                    <span class="inline-flex items-center rounded-full bg-[#28277310] px-3 py-1 text-[11px] font-semibold text-[#282773]">
+                                                        {{ $resource->category->name }}
+                                                    </span>
+                                                @endif
+                                                @if ($resource->department_code)
+                                                    <span class="inline-flex items-center rounded-full bg-[#419ED114] px-3 py-1 text-[11px] font-semibold text-[#419ED1]">
+                                                        {{ $resource->department_code }}
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <div class="absolute right-0 top-[40%] -translate-y-1/2 text-right pr-3">
+                                            <div class="flex items-baseline justify-end gap-2">
+                                                <span class="text-[26px] font-bold text-[#282773]">Gratuit</span>
+                                            </div>
+                                        </div>
+                                        <div class="absolute right-0 top-[calc(50%+50px)] text-right pr-3">
+                                            <div class="mt-2 flex items-center gap-4 justify-end">
+                                                <a href="{{ $detailUrl }}" wire:navigate
+                                                    class="px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb] whitespace-nowrap">
+                                                    Voir le support
+                                                </a>
+                                                <span class="text-gray-400 select-none">|</span>
+                                                <a href="{{ $detailUrl }}" wire:navigate class="text-sm text-gray-600 hover:text-gray-900">Détails</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 md:hidden">
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex items-baseline gap-2">
+                                                <span class="text-xl font-bold text-[#282773]">Gratuit</span>
+                                            </div>
+                                            <a href="{{ $detailUrl }}" wire:navigate class="text-sm text-[#419ED1] hover:underline">Détails</a>
+                                        </div>
+                                        <div class="mt-3">
+                                            <a href="{{ $detailUrl }}" wire:navigate class="w-full block text-center px-4 py-2 rounded-[99px] bg-[#419ED1] text-white text-[16px] font-medium hover:bg-[#2f89bb]">
+                                                Voir le support
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-sm text-gray-600 text-center pt-10 w-full">Aucun support pédagogique.</div>
+                            @endforelse
+                        </div>
+                    @endif
+                @elseif (($view ?? request('view', 'list')) === 'grid')
                     <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-5">
                         @forelse ($books as $book)
                             @php $p = $book->effective_price; @endphp
@@ -350,8 +515,6 @@
                             <div class="col-span-full text-sm text-gray-600 text-center">Aucun résultat.</div>
                         @endforelse
                     </div>
-
-                    {{-- List --}}
                 @else
                     <div class="mt-6 space-y-4">
                         @forelse ($books as $book)
@@ -562,7 +725,7 @@
                 @endif
 
                 <div class="mt-[100px] mb-[25px]">
-                    {{ $books->onEachSide(1)->links('vendor.pagination.catalogue') }}
+                    {{ $catalogueItems->onEachSide(1)->links('vendor.pagination.catalogue') }}
                 </div>
             </div>
     </div>

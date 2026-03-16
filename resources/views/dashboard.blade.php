@@ -7,9 +7,13 @@
         $userName = Auth::user()?->first_name ? Auth::user()->first_name : (Auth::user()?->name ?? '');
         $userLastName = Auth::user()?->last_name ? Auth::user()->last_name : (Auth::user()?->last_name ?? '');
         $now = now()->locale('fr_FR');
+        $receiptUser = auth()->user();
+        $receiptUserName = $receiptUser?->full_name ?? 'Client LibriGo';
+        $receiptUserEmail = $receiptUser?->email ?? 'Non renseigne';
+        $subscriptionLabel = $receiptUser?->isTeacher() ? 'Professeur' : 'Etudiant (par défaut)';
     @endphp
 
-    <div class="py-6 sm:py-10 bg-[#f7f8fb] min-h-screen">
+    <div x-data="loanReceiptViewer({ userName: @js($receiptUserName), userEmail: @js($receiptUserEmail), subscriptionLabel: @js($subscriptionLabel) })" class="py-6 sm:py-10 bg-[#f7f8fb] min-h-screen">
         <div class="max-w-[95rem] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
             {{-- Header avec titre et sélecteur de période --}}
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -143,9 +147,13 @@
                                                             Prolongation
                                                         </a>
                                                     @endif
-                                                    <a href="#" class="block px-4 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">
-                                                        Reçu
-                                                    </a>
+                                                    @if(!empty($loan['receipt']))
+                                                        <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">
+                                                            Reçu
+                                                        </button>
+                                                    @else
+                                                        <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -205,7 +213,11 @@
                                             @if($daysLeft !== null && $daysLeft > 3)
                                                 <a href="#" class="block px-3 py-2 text-sm text-[#1abc9c] hover:bg-[#f0f5fb]">Prolonger</a>
                                             @endif
-                                            <a href="#" class="block px-3 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                            @if(!empty($loan['receipt']))
+                                                <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-3 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                            @else
+                                                <span class="block px-3 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -283,7 +295,11 @@
                                                     @else
                                                         <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Lire le livre</span>
                                                     @endif
-                                                    <a href="#" class="block px-4 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                                    @if(!empty($ebook['receipt']))
+                                                        <button type="button" @click="openReceipt(@js($ebook['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                                    @else
+                                                        <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                    @endif
                                                     @if(!empty($ebook['book_id']))
                                                         <a href="{{ route('books.show', ['book' => $ebook['book_id'], 'slug' => $ebook['book_slug'] ?? \Illuminate\Support\Str::slug($ebook['book_title'])]) }}"
                                                             wire:navigate class="block px-4 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -331,7 +347,11 @@
                                             @else
                                                 <span class="block px-3 py-2 text-sm text-slate-400 cursor-not-allowed">Lire</span>
                                             @endif
-                                            <a href="#" class="block px-3 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                            @if(!empty($ebook['receipt']))
+                                                <button type="button" @click="openReceipt(@js($ebook['receipt'])); open = false" class="block w-full px-3 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                            @else
+                                                <span class="block px-3 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                            @endif
                                             @if(!empty($ebook['book_id']))
                                                 <a href="{{ route('books.show', ['book' => $ebook['book_id'], 'slug' => $ebook['book_slug'] ?? \Illuminate\Support\Str::slug($ebook['book_title'])]) }}"
                                                     wire:navigate class="block px-3 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -507,7 +527,14 @@
                                                 @else
                                                     <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Relouer</span>
                                                 @endif
-                                                <a href="#" class="block px-4 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                                @if(!empty($loan['receipt']))
+                                                    <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                                @else
+                                                    <span class="block px-4 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                @endif
+                                                @if(!empty($loan['penalty_receipt']))
+                                                    <button type="button" @click="openReceipt(@js($loan['penalty_receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e74c3c] hover:bg-[#fff3f2]">Reçu pénalité</button>
+                                                @endif
                                                 @if(!empty($loan['book_id']))
                                                     <a href="{{ route('books.show', ['book' => $loan['book_id'], 'slug' => $loan['book_slug'] ?? \Illuminate\Support\Str::slug($loan['book_title'])]) }}"
                                                         wire:navigate class="block px-4 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -581,7 +608,14 @@
                                                         Relouer
                                                     </button>
                                                 @endif
-                                                <a href="#" class="block px-3 py-2 text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</a>
+                                                @if(!empty($loan['receipt']))
+                                                    <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-3 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
+                                                @else
+                                                    <span class="block px-3 py-2 text-sm text-slate-400 cursor-not-allowed">Reçu</span>
+                                                @endif
+                                                @if(!empty($loan['penalty_receipt']))
+                                                    <button type="button" @click="openReceipt(@js($loan['penalty_receipt'])); open = false" class="block w-full px-3 py-2 text-left text-sm text-[#e74c3c] hover:bg-[#fff3f2]">Reçu pénalité</button>
+                                                @endif
                                                 @if(!empty($loan['book_id']))
                                                     <a href="{{ route('books.show', ['book' => $loan['book_id'], 'slug' => $loan['book_slug'] ?? \Illuminate\Support\Str::slug($loan['book_title'])]) }}"
                                                         wire:navigate class="block px-3 py-2 text-sm text-[#101241] hover:bg-[#f0f5fb]">Détails</a>
@@ -637,15 +671,420 @@
                     <a href="{{ url('/mes-prets') }}" wire:navigate class="text-sm text-[#2d9cdb] hover:underline">Voir plus</a>
                 </div>
             </section>
+
+            {{-- Mes supports pédagogiques --}}
+            @php
+                $myPedagogicalList = Auth::user()?->pedagogicalListItems()->with(['category'])->latest('pedagogical_list_items.created_at')->take(5)->get() ?? collect();
+            @endphp
+            <section class="bg-white rounded-xl sm:rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <span class="inline-block w-[6px] sm:w-[8px] h-[16px] sm:h-[20px] bg-[#2d9cdb]"></span>
+                        <h2 class="text-[#101241] text-base sm:text-lg lg:text-xl font-semibold">Mes supports <span class="text-[#2d9cdb]">pédagogiques</span></h2>
+                    </div>
+                    <a href="{{ url('/mes-ebooks?tab=ma-liste-pedagogique') }}" wire:navigate class="text-sm text-[#2d9cdb] hover:underline">Voir plus</a>
+                </div>
+
+                @if($myPedagogicalList->isEmpty())
+                    <div class="text-center py-8">
+                        <div class="w-14 h-14 bg-[#f0f5fb] rounded-full flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-7 h-7 text-[#3FA4DB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </div>
+                        <p class="text-[#5C5C8A] text-sm font-medium">Aucun support dans votre liste</p>
+                        <p class="text-[#8B8BB3] text-xs mt-1">Ajoutez des supports pédagogiques pour les retrouver ici</p>
+                    </div>
+                @else
+                    {{-- Vue Desktop : Tableau --}}
+                    <div class="hidden md:block mt-4">
+                        <table class="min-w-full text-left text-sm text-[#101241]">
+                            <thead>
+                                <tr class="border-b border-[#e5e7eb] text-xs uppercase tracking-wide text-[#0f1e4d]">
+                                    <th class="py-2 pr-4 text-left">Support</th>
+                                    <th class="py-2 pr-4 text-center">Catégorie</th>
+                                    <th class="py-2 pr-4 text-center">Ajouté le</th>
+                                    <th class="py-2 pr-4 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#f2f3f5]">
+                                @foreach($myPedagogicalList as $resource)
+                                    <tr class="text-sm text-[#101241]">
+                                        <td class="py-3 pr-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-lg bg-[#e6eaf2] flex items-center justify-center flex-shrink-0">
+                                                    <svg class="w-5 h-5 text-[#8da2bf]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                                    </svg>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <a href="{{ route('pedagogical-resources.show', ['resource' => $resource->id, 'slug' => $resource->slug]) }}" wire:navigate class="font-medium text-[#101241] truncate hover:text-[#3FA4DB]" title="{{ $resource->title }}">{{ $resource->title }}</a>
+                                                    <div class="text-[11px] text-[#6b7280]">{{ $resource->uploader?->full_name ?? 'Enseignant' }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 pr-4 text-center">
+                                            @if($resource->category)
+                                                <span class="inline-block text-[11px] text-[#3FA4DB] bg-[#3FA4DB]/10 px-2 py-0.5 rounded">{{ $resource->category->name }}</span>
+                                            @else
+                                                <span class="text-slate-400">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3 pr-4 text-center text-[#6b7280]">{{ $resource->pivot->created_at->format('d/m/Y') }}</td>
+                                        <td class="py-3 pr-4 text-center">
+                                            <a href="{{ route('pedagogical-resources.show', ['resource' => $resource->id, 'slug' => $resource->slug]) }}" wire:navigate 
+                                               class="inline-flex items-center justify-center px-3 py-1.5 rounded-full bg-[#3FA4DB] text-white text-xs font-medium hover:bg-[#2f89bb] transition">
+                                                Voir
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {{-- Vue Mobile : Cartes --}}
+                    <div class="md:hidden mt-4 space-y-3">
+                        @foreach($myPedagogicalList as $resource)
+                            <div class="bg-[#f8fafc] rounded-xl p-4 border border-slate-100">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-[#e6eaf2] flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-5 h-5 text-[#8da2bf]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <a href="{{ route('pedagogical-resources.show', ['resource' => $resource->id, 'slug' => $resource->slug]) }}" wire:navigate class="font-medium text-[#101241] text-sm leading-tight line-clamp-2 hover:text-[#3FA4DB]">{{ $resource->title }}</a>
+                                        <p class="text-[11px] text-[#6b7280] mt-0.5">{{ $resource->uploader?->full_name ?? 'Enseignant' }}</p>
+                                        <div class="mt-2 flex items-center justify-between">
+                                            <span class="text-[10px] text-[#6b7280]">Ajouté le {{ $resource->pivot->created_at->format('d/m/Y') }}</span>
+                                            <a href="{{ route('pedagogical-resources.show', ['resource' => $resource->id, 'slug' => $resource->slug]) }}" wire:navigate 
+                                               class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-[#3FA4DB] text-white text-xs font-medium hover:bg-[#2f89bb] transition">
+                                                Voir
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
         </div>
+
+        <div x-cloak x-show="showReceipt" x-transition.opacity class="fixed inset-0 z-[1000] overflow-y-auto bg-[#f4f6fb] px-4 py-6 sm:px-6 lg:px-10" role="dialog" aria-modal="true" @keydown.escape.window="closeReceipt()">
+        <div class="mx-auto w-full max-w-[1060px]">
+            <button type="button" @click="closeReceipt()" class="receipt-print-hide mb-5 inline-flex items-center gap-2 text-sm font-medium text-[#419ED1] hover:text-[#2f89bb]">
+                <x-heroicon-o-arrow-left class="h-4 w-4" />
+                Retour
+            </button>
+
+            <div class="receipt-sheet rounded-[32px] bg-white px-5 py-6 shadow-[0_20px_45px_rgba(40,39,115,0.08)] sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+                <div class="border-b border-[#D9DDEE] pb-5 sm:pb-6">
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="flex items-center">
+                            <img src="{{ asset('storage/img/Librigo.svg') }}" alt="LibriGo" class="h-9 w-auto select-none sm:h-11" loading="lazy">
+                        </div>
+
+                        <div class="text-left sm:text-right">
+                            <h3 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]" x-text="receipt.title"></h3>
+                            <p class="mt-2 text-[14px] text-[#5F648A] sm:text-[15px]">
+                                <span class="font-semibold text-[#282773]" x-text="'#' + (receipt.reference || '—')"></span>
+                                <span class="mx-2 text-[#B0B7D4]">|</span>
+                                Date d'émission:
+                                <span x-text="receipt.issued_date || '—'"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="receipt-accent-section grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_132px]">
+                    <div class="grid gap-3 text-[15px] text-[#3F456A] sm:text-[16px]">
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 text-[#419ED1]"><x-heroicon-s-user class="h-5 w-5" /></span>
+                            <p><span class="font-semibold text-[#282773]">Nom :</span> <span x-text="userName"></span></p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 text-[#419ED1]"><x-heroicon-s-envelope class="h-5 w-5" /></span>
+                            <p><span class="font-semibold text-[#282773]">Email :</span> <span x-text="userEmail"></span></p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 text-[#419ED1]"><x-heroicon-s-academic-cap class="h-5 w-5" /></span>
+                            <p><span class="font-semibold text-[#282773]">Abonnement :</span> <span x-text="subscriptionLabel"></span></p>
+                        </div>
+                    </div>
+                    <div class="mx-auto flex h-[132px] w-[132px] items-center justify-center rounded-[18px] border border-[#DCE6F2] bg-white p-3" x-html="receipt.qrSvg"></div>
+                </div>
+
+                <div class="receipt-accent-section py-6">
+                    <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]">Détails de l'emprunt</h4>
+                    <div class="mt-5 overflow-x-auto">
+                        <table class="min-w-full text-left text-[14px] text-[#4B5074] sm:text-[15px]">
+                            <thead>
+                                <tr class="border-b border-[#D9DDEE] text-[12px] font-semibold text-[#7A82A8] sm:text-[13px]">
+                                    <th class="pb-3 pr-4">Titre du livre</th>
+                                    <th class="pb-3 pr-4">Auteur</th>
+                                    <th class="pb-3 pr-4">Format</th>
+                                    <th class="pb-3 pr-4">Date d'emprunt</th>
+                                    <th class="pb-3">Date de retour</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#EEF1F7]">
+                                <template x-for="(item, index) in receipt.items" :key="'dashboard-receipt-detail-' + index">
+                                    <tr>
+                                        <td class="py-3 pr-4 font-medium text-[#282773]" x-text="item.title"></td>
+                                        <td class="py-3 pr-4" x-text="item.author"></td>
+                                        <td class="py-3 pr-4" x-text="item.type"></td>
+                                        <td class="py-3 pr-4" x-text="item.borrowed_at"></td>
+                                        <td class="py-3" x-text="item.return_label"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="receipt.items.length === 0">
+                                    <td colspan="5" class="py-4 text-center text-[#7A82A8]">Aucun article trouvé pour ce reçu.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="receipt-accent-section py-6">
+                    <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]">Tarification</h4>
+                    <div class="mt-5 overflow-x-auto">
+                        <table class="min-w-full text-left text-[14px] text-[#4B5074] sm:text-[15px]">
+                            <thead>
+                                <tr class="border-b border-[#D9DDEE] text-[12px] font-semibold text-[#7A82A8] sm:text-[13px]">
+                                    <th class="pb-3 pr-4">Titre du livre</th>
+                                    <th class="pb-3 pr-4">Durée</th>
+                                    <th class="pb-3 pr-4">Prix location/j</th>
+                                    <th class="pb-3 pr-4">Réduction</th>
+                                    <th class="pb-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#EEF1F7]">
+                                <template x-for="(item, index) in receipt.items" :key="'dashboard-receipt-pricing-' + index">
+                                    <tr>
+                                        <td class="py-3 pr-4 font-medium text-[#282773]" x-text="item.title"></td>
+                                        <td class="py-3 pr-4" x-text="item.days"></td>
+                                        <td class="py-3 pr-4" x-text="item.price_per_day !== null ? formatMoney(item.price_per_day) + ' FCFA' : '-'"></td>
+                                        <td class="py-3 pr-4" x-text="item.discount_label"></td>
+                                        <td class="py-3 text-right font-semibold text-[#282773]" x-text="formatMoney(item.line_total) + ' FCFA'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+                        <div class="text-[15px] text-[#4B5074] sm:text-[16px]">
+                            <div class="font-semibold text-[#282773]">Mode de paiement</div>
+                            <div class="mt-2 font-semibold text-[#419ED1]" x-text="receipt.payment_method_label"></div>
+                        </div>
+                        <div class="space-y-2 text-[15px] text-[#4B5074] sm:text-[16px]">
+                            <div class="flex items-center justify-between">
+                                <span>Sous-total :</span>
+                                <span class="font-semibold text-[#282773]" x-text="formatMoney(receipt.subtotal) + ' FCFA'"></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>Frais de paiement :</span>
+                                <span class="font-semibold text-[#282773]" x-text="receipt.fee > 0 ? formatMoney(receipt.fee) + ' FCFA' : '-'"></span>
+                            </div>
+                            <div class="flex items-center justify-between" x-show="receipt.coupon_discount > 0">
+                                <span>Réduction :</span>
+                                <span class="font-semibold text-[#282773]" x-text="'-' + formatMoney(receipt.coupon_discount) + ' FCFA'"></span>
+                            </div>
+                            <div class="pt-1">
+                                <div class="flex items-center justify-between text-[17px] sm:text-[18px]">
+                                    <span class="font-semibold text-[#282773]">Total à payer :</span>
+                                    <span class="font-semibold text-[#282773]" x-text="formatMoney(receipt.total) + ' FCFA'"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="receipt-accent-section py-6" x-show="receipt.conditions.length > 0">
+                    <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773] sm:text-[28px]">Conditions</h4>
+                    <ul class="mt-5 list-disc space-y-2 pl-5 text-[14px] text-[#4B5074] sm:pl-6 sm:text-[15px] marker:text-[#419ED1]">
+                        <template x-for="(condition, index) in receipt.conditions" :key="'dashboard-receipt-condition-' + index">
+                            <li x-text="condition"></li>
+                        </template>
+                    </ul>
+                </div>
+
+                <div class="border-t border-[#D9DDEE] pt-6">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div class="text-[14px] leading-7 text-[#4B5074] sm:text-[15px]">
+                            <p class="font-semibold text-[#282773]">Merci d'utiliser LibriGo.</p>
+                            <p x-text="receipt.footerText"></p>
+                            <p class="text-[#419ED1]">Support@librigo.com</p>
+                        </div>
+                        <button type="button" @click="window.print()" class="receipt-print-hide inline-flex items-center justify-center rounded-full bg-[#419ED1] px-6 py-3 text-[14px] font-semibold text-white hover:bg-[#2f89bb] sm:min-w-[190px] sm:text-[15px]">
+                            Télécharger le reçu
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     </div>
 
     <style>
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        [x-cloak] { display: none !important; }
+        .receipt-accent-section {
+            border-bottom: 1px solid #d9ddee;
+            border-left: 6px solid #48a9db;
+            padding-left: 1.5rem;
+        }
+        @media (max-width: 640px) {
+            .receipt-accent-section {
+                padding-left: 1rem;
+            }
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .receipt-sheet,
+            .receipt-sheet * {
+                visibility: visible;
+            }
+            .receipt-sheet {
+                position: absolute;
+                inset: 0;
+                margin: 0;
+                width: 100%;
+                max-width: none;
+                border-radius: 0;
+                box-shadow: none;
+                padding: 24px;
+            }
+            .receipt-print-hide {
+                display: none !important;
+            }
+        }
     </style>
 
     <script>
+        window.loanReceiptViewer = ({ userName, userEmail, subscriptionLabel }) => ({
+            showReceipt: false,
+            userName,
+            userEmail,
+            subscriptionLabel,
+            receipt: {
+                title: '',
+                reference: '',
+                issued_at: '',
+                issued_date: '',
+                status_label: '',
+                payment_method_label: '',
+                currency: 'XOF',
+                subtotal: 0,
+                fee: 0,
+                total: 0,
+                coupon_discount: 0,
+                pickup_at: '—',
+                due_at: '—',
+                items: [],
+                conditions: [],
+                qrSvg: '',
+                footerText: '',
+            },
+            openReceipt(payload) {
+                if (!payload) {
+                    return;
+                }
+
+                const qrSvg = this.buildQrSvg(`${payload.reference || ''}|${this.userEmail}`);
+                const hasPhysicalItems = (payload.items || []).some((item) => item.type === 'Papier');
+                this.receipt = {
+                    ...payload,
+                    issued_date: this.extractIssuedDate(payload.issued_at),
+                    payment_method_label: this.formatPaymentMethod(payload.payment_method),
+                    items: Array.isArray(payload.items) ? payload.items : [],
+                    conditions: Array.isArray(payload.conditions) ? payload.conditions : [],
+                    qrSvg,
+                    footerText: payload.footer_text || (hasPhysicalItems
+                        ? 'Présentez ce reçu à l’administration pour récupérer vos livres.'
+                        : 'Conservez ce reçu pour suivre vos achats et emprunts.'),
+                };
+                this.showReceipt = true;
+            },
+            closeReceipt() {
+                this.showReceipt = false;
+            },
+            formatMoney(value) {
+                return new Intl.NumberFormat('fr-FR').format(Number(value || 0));
+            },
+            formatPaymentMethod(value) {
+                const labels = {
+                    wave: 'Wave',
+                    orange: 'Orange Money',
+                    mtn: 'MTN Money',
+                    moov: 'Moov Money',
+                    penalty: 'À régulariser',
+                    standard: 'Standard',
+                };
+
+                return labels[value] || value || 'Standard';
+            },
+            extractIssuedDate(value) {
+                if (!value) {
+                    return '—';
+                }
+
+                return String(value).split(' ')[0] || value;
+            },
+            buildQrSvg(seed) {
+                const hash = this.hashSeed(seed || 'librigo');
+                const cells = 21;
+                let rects = '';
+
+                const isFinderCell = (row, col, offsetRow, offsetCol) => {
+                    const localRow = row - offsetRow;
+                    const localCol = col - offsetCol;
+                    if (localRow < 0 || localRow > 6 || localCol < 0 || localCol > 6) {
+                        return false;
+                    }
+
+                    const border = localRow === 0 || localRow === 6 || localCol === 0 || localCol === 6;
+                    const core = localRow >= 2 && localRow <= 4 && localCol >= 2 && localCol <= 4;
+
+                    return border || core;
+                };
+
+                for (let row = 0; row < cells; row++) {
+                    for (let col = 0; col < cells; col++) {
+                        const inFinder = isFinderCell(row, col, 0, 0)
+                            || isFinderCell(row, col, 0, cells - 7)
+                            || isFinderCell(row, col, cells - 7, 0);
+
+                        let draw = inFinder;
+
+                        if (!draw) {
+                            const char = hash[(row * cells + col) % hash.length];
+                            draw = parseInt(char, 16) % 2 === 0;
+                        }
+
+                        if (draw) {
+                            rects += `<rect x="${6 + (col * 5)}" y="${6 + (row * 5)}" width="5" height="5" fill="#111111"></rect>`;
+                        }
+                    }
+                }
+
+                return `<svg viewBox="0 0 126 126" class="h-full w-full" aria-hidden="true"><rect width="126" height="126" fill="white"></rect>${rects}</svg>`;
+            },
+            hashSeed(seed) {
+                let hash = '';
+                for (let index = 0; index < seed.length; index += 1) {
+                    hash += seed.charCodeAt(index).toString(16);
+                }
+
+                return hash || 'abc123';
+            },
+        });
+
         (() => {
             const track = document.querySelector('[data-rec-track]');
             if (!track) return;

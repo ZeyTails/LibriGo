@@ -80,6 +80,7 @@ class DashboardController extends Controller
 
         // Prêts en cours (les plus récents)
         $loans = Loan::query()
+            ->with(['book', 'order.items'])
             ->where('user_id', $userId)
             ->whereNull('returned_at')
             ->orderByDesc('created_at')
@@ -103,6 +104,7 @@ class DashboardController extends Controller
                     'days_left' => $daysLeft,
                     'status' => $loan->status?->value ?? null,
                     'order_id' => $loan->order_id,
+                    'receipt' => $this->buildLoanReceipt($loan),
                 ];
             });
 
@@ -110,7 +112,7 @@ class DashboardController extends Controller
         $ebooks = OrderItem::query()
             ->where('type', 'digital')
             ->whereHas('order', fn ($q) => $q->where('user_id', $userId))
-            ->with(['order', 'book.digital'])
+            ->with(['order.items', 'book.digital'])
             ->orderByDesc('created_at')
             ->limit(5)
             ->get()
@@ -127,6 +129,7 @@ class DashboardController extends Controller
                     'price' => $item->line_total ?? 0,
                     'is_subscription' => ($item->line_total ?? 0) <= 0,
                     'can_read' => $canRead,
+                    'receipt' => $this->buildOrderItemReceipt($item),
                 ];
             });
 
@@ -151,6 +154,7 @@ class DashboardController extends Controller
 
         // Emprunts passés (rendus)
         $pastLoans = Loan::query()
+            ->with(['book', 'order.items'])
             ->where('user_id', $userId)
             ->whereNotNull('returned_at')
             ->orderByDesc('returned_at')
@@ -179,9 +183,155 @@ class DashboardController extends Controller
                     'penalty' => $penalty,
                     'type' => 'physical',
                     'default_days' => $durationDays,
+                    'receipt' => $this->buildLoanReceipt($loan),
+                    'penalty_receipt' => $this->buildPenaltyReceipt($loan, $penalty),
                 ];
             });
 
         return view('dashboard', compact('stats', 'period', 'loans', 'ebooks', 'recommendations', 'pastLoans'));
+    }
+
+    private function buildLoanReceipt(Loan $loan): ?array
+    {
+        if (! $loan->order) {
+            return null;
+        }
+
+        $issuedAt = $loan->order->placed_at ?? $loan->created_at;
+        $items = $loan->order->items;
+        $hasPhysicalItems = $items->contains(fn (OrderItem $item) => ($item->type ?? 'digital') === 'physical');
+        $hasDigitalItems = $items->contains(fn (OrderItem $item) => ($item->type ?? 'digital') === 'digital');
+
+        return [
+            'title' => 'Reçu d\'emprunt',
+            'reference' => $loan->order->reference ?: ('LOAN-' . now()->format('Ymd') . '-' . str_pad((string) $loan->id, 6, '0', STR_PAD_LEFT)),
+            'issued_at' => optional($issuedAt)->format('d/m/Y H:i'),
+            'status_label' => $loan->returned_at
+                ? ($loan->returned_on_time ? 'Rendu à temps' : 'En retard')
+                : 'En cours',
+            'payment_method' => (string) ($loan->order->payment_method ?: 'standard'),
+            'currency' => (string) ($loan->order->currency ?: 'XOF'),
+            'subtotal' => (float) ($loan->order->subtotal ?? 0),
+            'fee' => (float) ($loan->order->fee ?? 0),
+            'total' => (float) ($loan->order->grand_total ?? 0),
+            'coupon_discount' => (float) ($loan->order->coupon_discount ?? 0),
+            'borrowed_at' => optional($loan->starts_at ?? $loan->created_at)->format('d/m/Y'),
+            'pickup_at' => optional($loan->pickup_at)->format('d/m/Y') ?: '—',
+            'due_at' => optional($loan->due_at)->format('d/m/Y') ?: '—',
+            'returned_at' => optional($loan->returned_at)->format('d/m/Y') ?: '—',
+            'conditions' => collect([
+                $hasPhysicalItems ? 'Les retards entraînent une pénalité de 200 FCFA / jour.' : null,
+                $hasDigitalItems ? 'Les ebooks achetés restent accessibles depuis votre bibliothèque sans limite de temps.' : null,
+            ])->filter()->values()->all(),
+            'items' => $items->map(function (OrderItem $item) use ($loan, $issuedAt) {
+                $isPhysical = ($item->type ?? 'digital') === 'physical';
+                $discountRate = (float) ($item->discount_rate ?? 0);
+
+                return [
+                    'title' => (string) ($item->title ?? '—'),
+                    'author' => (string) ($item->author ?? 'Auteur inconnu'),
+                    'type' => $isPhysical ? 'Papier' : 'Ebook',
+                    'borrowed_at' => optional($issuedAt)->format('d/m/Y') ?: '—',
+                    'days' => $isPhysical ? max(3, (int) ($item->days ?? 3)) . ' jours' : 'Illimité',
+                    'price_per_day' => $isPhysical ? (float) ($item->price_per_day ?? 0) : null,
+                    'discount_label' => $discountRate > 0 ? '-' . (int) round($discountRate * 100) . '%' : '-',
+                    'line_total' => (float) ($item->line_total ?? 0),
+                    'return_label' => $isPhysical
+                        ? (optional($loan->due_at)->format('d/m/Y') ?: '—')
+                        : 'Illimité',
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    private function buildOrderItemReceipt(OrderItem $item): ?array
+    {
+        if (! $item->order) {
+            return null;
+        }
+
+        $issuedAt = $item->order->placed_at ?? $item->created_at;
+        $items = $item->order->items;
+        $hasPhysicalItems = $items->contains(fn (OrderItem $orderItem) => ($orderItem->type ?? 'digital') === 'physical');
+        $hasDigitalItems = $items->contains(fn (OrderItem $orderItem) => ($orderItem->type ?? 'digital') === 'digital');
+
+        return [
+            'title' => 'Reçu d\'achat',
+            'reference' => $item->order->reference ?: ('ORDER-' . now()->format('Ymd') . '-' . str_pad((string) $item->id, 6, '0', STR_PAD_LEFT)),
+            'issued_at' => optional($issuedAt)->format('d/m/Y H:i'),
+            'status_label' => 'Paiement confirmé',
+            'payment_method' => (string) ($item->order->payment_method ?: 'standard'),
+            'currency' => (string) ($item->order->currency ?: 'XOF'),
+            'subtotal' => (float) ($item->order->subtotal ?? 0),
+            'fee' => (float) ($item->order->fee ?? 0),
+            'total' => (float) ($item->order->grand_total ?? 0),
+            'coupon_discount' => (float) ($item->order->coupon_discount ?? 0),
+            'borrowed_at' => optional($issuedAt)->format('d/m/Y') ?: '—',
+            'pickup_at' => '—',
+            'due_at' => 'Accès illimité',
+            'returned_at' => '—',
+            'conditions' => collect([
+                $hasPhysicalItems ? 'Les retards entraînent une pénalité de 200 FCFA / jour.' : null,
+                $hasDigitalItems ? 'Les ebooks achetés restent accessibles depuis votre bibliothèque sans limite de temps.' : null,
+            ])->filter()->values()->all(),
+            'items' => $items->map(function (OrderItem $orderItem) use ($issuedAt) {
+                $isPhysical = ($orderItem->type ?? 'digital') === 'physical';
+                $discountRate = (float) ($orderItem->discount_rate ?? 0);
+
+                return [
+                    'title' => (string) ($orderItem->title ?? '—'),
+                    'author' => (string) ($orderItem->author ?? 'Auteur inconnu'),
+                    'type' => $isPhysical ? 'Papier' : 'Ebook',
+                    'borrowed_at' => optional($issuedAt)->format('d/m/Y') ?: '—',
+                    'days' => $isPhysical ? max(3, (int) ($orderItem->days ?? 3)) . ' jours' : 'Illimité',
+                    'price_per_day' => $isPhysical ? (float) ($orderItem->price_per_day ?? 0) : null,
+                    'discount_label' => $discountRate > 0 ? '-' . (int) round($discountRate * 100) . '%' : '-',
+                    'line_total' => (float) ($orderItem->line_total ?? 0),
+                    'return_label' => $isPhysical ? 'Voir date de retour' : 'Illimité',
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    private function buildPenaltyReceipt(Loan $loan, int|float $penalty): ?array
+    {
+        if ($penalty <= 0 || ! $loan->returned_at || $loan->returned_on_time) {
+            return null;
+        }
+
+        $lateDays = max(1, (int) ($loan->late_days ?? 0));
+
+        return [
+            'title' => 'Reçu de pénalité',
+            'reference' => 'PEN-' . now()->format('Ymd') . '-' . str_pad((string) $loan->id, 6, '0', STR_PAD_LEFT),
+            'issued_at' => optional($loan->returned_at)->format('d/m/Y H:i'),
+            'status_label' => 'Retard constaté',
+            'payment_method' => 'penalty',
+            'currency' => 'XOF',
+            'subtotal' => (float) $penalty,
+            'fee' => 0,
+            'total' => (float) $penalty,
+            'coupon_discount' => 0,
+            'borrowed_at' => optional($loan->starts_at ?? $loan->created_at)->format('d/m/Y') ?: '—',
+            'pickup_at' => optional($loan->pickup_at)->format('d/m/Y') ?: '—',
+            'due_at' => optional($loan->due_at)->format('d/m/Y') ?: '—',
+            'returned_at' => optional($loan->returned_at)->format('d/m/Y') ?: '—',
+            'conditions' => [
+                'Les pénalités de retard sont calculées à 200 FCFA / jour.',
+                'Cette pénalité doit être régularisée avant un nouvel emprunt physique.',
+            ],
+            'footer_text' => 'Présentez ce reçu pour régulariser votre pénalité de retard.',
+            'items' => [[
+                'title' => (string) ($loan->book?->title ?? '—'),
+                'author' => (string) ($loan->book?->author ?? 'Auteur inconnu'),
+                'type' => 'Papier',
+                'borrowed_at' => optional($loan->returned_at)->format('d/m/Y') ?: '—',
+                'days' => $lateDays . ' jour' . ($lateDays > 1 ? 's' : '') . ' de retard',
+                'price_per_day' => 200,
+                'discount_label' => '-',
+                'line_total' => (float) $penalty,
+                'return_label' => optional($loan->returned_at)->format('d/m/Y') ?: '—',
+            ]],
+        ];
     }
 }

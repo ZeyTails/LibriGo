@@ -8,6 +8,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\View;
 use App\Services\OwnedDigitalService;
 use App\Services\ActivePhysicalLoanService;
+use App\Services\DashboardNotificationService;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,6 +37,14 @@ class AppServiceProvider extends ServiceProvider
             $physicalActiveIds = app(ActivePhysicalLoanService::class)->listActiveIds();
             $view->with('ownedDigitalIds', $ownedIds);
             $view->with('activePhysicalIds', $physicalActiveIds);
+        });
+
+        View::composer('layouts.dashboard-navigation', function ($view) {
+            $user = auth()->user();
+
+            $view->with('dashboardNotifications', $user
+                ? app(DashboardNotificationService::class)->for($user)
+                : collect());
         });
 
         // Use our custom Blade view for verification emails
