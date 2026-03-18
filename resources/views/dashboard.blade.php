@@ -7,14 +7,34 @@
         $userName = Auth::user()?->first_name ? Auth::user()->first_name : (Auth::user()?->name ?? '');
         $userLastName = Auth::user()?->last_name ? Auth::user()->last_name : (Auth::user()?->last_name ?? '');
         $now = now()->locale('fr_FR');
-        $receiptUser = auth()->user();
-        $receiptUserName = $receiptUser?->full_name ?? 'Client LibriGo';
-        $receiptUserEmail = $receiptUser?->email ?? 'Non renseigne';
-        $subscriptionLabel = $receiptUser?->isTeacher() ? 'Professeur' : 'Etudiant (par défaut)';
+    $receiptUser = auth()->user();
+    $receiptUserName = $receiptUser?->full_name ?? 'Client LibriGo';
+    $receiptUserEmail = $receiptUser?->email ?? 'Non renseigne';
+    $subscriptionLabel = $receiptUser?->isTeacher() ? 'Professeur' : 'Etudiant (par défaut)';
+    $dashboardLoans = collect($loans ?? []);
+    $renewalModalLoan = old('loan_id') ? $dashboardLoans->firstWhere('id', (int) old('loan_id')) : null;
     @endphp
 
-    <div x-data="loanReceiptViewer({ userName: @js($receiptUserName), userEmail: @js($receiptUserEmail), subscriptionLabel: @js($subscriptionLabel) })" class="py-6 sm:py-10 bg-[#f7f8fb] min-h-screen">
+    <div x-data="loanReceiptViewer({
+        userName: @js($receiptUserName),
+        userEmail: @js($receiptUserEmail),
+        subscriptionLabel: @js($subscriptionLabel),
+        renewalEndpoint: @js(route('loans.renewal-requests.store')),
+        openRenewalOnLoad: @js($errors->any() && old('loan_id')),
+        initialRenewalLoan: @js($renewalModalLoan),
+        initialRenewalForm: @js([
+            'loan_id' => old('loan_id'),
+            'requested_days' => old('requested_days', 7),
+            'reason' => old('reason', ''),
+        ]),
+    })" class="py-6 sm:py-10 bg-[#f7f8fb] min-h-screen">
         <div class="max-w-[95rem] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+            @if(session('renewal_request_success'))
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                    {{ session('renewal_request_success') }}
+                </div>
+            @endif
+
             {{-- Header avec titre et sélecteur de période --}}
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
@@ -142,10 +162,15 @@
                                                             Détails du livre
                                                         </a>
                                                     @endif
-                                                    @if($daysLeft !== null && $daysLeft > 3)
-                                                        <a href="#" class="block px-4 py-2 text-sm text-[#1abc9c] hover:bg-[#f0f5fb]">
+                                                    @if($loan['can_request_renewal'] ?? false)
+                                                        <button type="button" @click="openRenewalModal(@js($loan)); open = false"
+                                                            class="block w-full px-4 py-2 text-left text-sm text-[#1abc9c] hover:bg-[#f0f5fb]">
                                                             Prolongation
-                                                        </a>
+                                                        </button>
+                                                    @elseif(!empty($loan['renewal_request']))
+                                                        <span class="block px-4 py-2 text-sm text-[#2d9cdb] cursor-default">
+                                                            {{ $loan['renewal_request']['label'] }}
+                                                        </span>
                                                     @endif
                                                     @if(!empty($loan['receipt']))
                                                         <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-4 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">
@@ -210,8 +235,13 @@
                                                     Détails
                                                 </a>
                                             @endif
-                                            @if($daysLeft !== null && $daysLeft > 3)
-                                                <a href="#" class="block px-3 py-2 text-sm text-[#1abc9c] hover:bg-[#f0f5fb]">Prolonger</a>
+                                            @if($loan['can_request_renewal'] ?? false)
+                                                <button type="button" @click="openRenewalModal(@js($loan)); open = false"
+                                                    class="block w-full px-3 py-2 text-left text-sm text-[#1abc9c] hover:bg-[#f0f5fb]">
+                                                    Prolonger
+                                                </button>
+                                            @elseif(!empty($loan['renewal_request']))
+                                                <span class="block px-3 py-2 text-sm text-[#2d9cdb] cursor-default">{{ $loan['renewal_request']['label'] }}</span>
                                             @endif
                                             @if(!empty($loan['receipt']))
                                                 <button type="button" @click="openReceipt(@js($loan['receipt'])); open = false" class="block w-full px-3 py-2 text-left text-sm text-[#e67e22] hover:bg-[#f0f5fb]">Reçu</button>
@@ -926,6 +956,74 @@
             </div>
         </div>
     </div>
+
+    <div x-cloak x-show="showRenewalModal" class="fixed inset-0 z-[70] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-[#101241]/50" @click="closeRenewalModal()"></div>
+        <div class="relative z-10 w-full max-w-xl rounded-[28px] bg-white p-6 shadow-2xl sm:p-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h3 class="text-xl font-semibold text-[#282773]">Demander une prolongation</h3>
+                    <p class="mt-1 text-sm text-slate-500">Remplissez les informations a transmettre a l'administration.</p>
+                </div>
+                <button type="button" @click="closeRenewalModal()" class="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Fermer">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form class="mt-6 space-y-5" :action="renewalEndpoint" method="POST">
+                @csrf
+                <input type="hidden" name="loan_id" :value="renewalForm.loan_id">
+
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Emprunt concerne</div>
+                    <div class="mt-1 text-base font-semibold text-[#101241]" x-text="renewalLoan?.book_title || '—'"></div>
+                    <div class="mt-1 text-sm text-slate-500">
+                        Echeance actuelle :
+                        <span class="font-medium text-slate-700" x-text="renewalLoan?.due_at_label || '—'"></span>
+                    </div>
+                </div>
+
+                @error('loan_id')
+                    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{{ $message }}</div>
+                @enderror
+
+                <div>
+                    <label for="requested_days" class="mb-2 block text-sm font-semibold text-[#282773]">Nombre de jours supplementaires</label>
+                    <select id="requested_days" name="requested_days" x-model="renewalForm.requested_days"
+                        class="h-[48px] w-full rounded-[14px] border border-[#d7ddea] bg-white px-4 text-sm text-[#282773] focus:border-[#3FA4DB] focus:outline-none focus:ring-2 focus:ring-[#3FA4DB]/20">
+                        <option value="3">3 jours</option>
+                        <option value="7">7 jours</option>
+                        <option value="14">14 jours</option>
+                        <option value="21">21 jours</option>
+                    </select>
+                    @error('requested_days')
+                        <p class="mt-2 text-xs text-red-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="renewal_reason" class="mb-2 block text-sm font-semibold text-[#282773]">Motif de la demande</label>
+                    <textarea id="renewal_reason" name="reason" x-model="renewalForm.reason" rows="5"
+                        class="w-full rounded-[14px] border border-[#d7ddea] bg-white px-4 py-3 text-sm text-[#282773] focus:border-[#3FA4DB] focus:outline-none focus:ring-2 focus:ring-[#3FA4DB]/20"
+                        placeholder="Expliquez pourquoi vous avez besoin d'une prolongation."></textarea>
+                    @error('reason')
+                        <p class="mt-2 text-xs text-red-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" @click="closeRenewalModal()" class="inline-flex items-center justify-center rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        Annuler
+                    </button>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-full bg-[#3FA4DB] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2f89bb]">
+                        Envoyer la demande
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
     </div>
 
     <style>
@@ -967,11 +1065,19 @@
     </style>
 
     <script>
-        window.loanReceiptViewer = ({ userName, userEmail, subscriptionLabel }) => ({
+        window.loanReceiptViewer = ({ userName, userEmail, subscriptionLabel, renewalEndpoint, openRenewalOnLoad = false, initialRenewalLoan = null, initialRenewalForm = {} }) => ({
             showReceipt: false,
+            showRenewalModal: false,
             userName,
             userEmail,
             subscriptionLabel,
+            renewalEndpoint,
+            renewalLoan: null,
+            renewalForm: {
+                loan_id: initialRenewalForm.loan_id || '',
+                requested_days: String(initialRenewalForm.requested_days || '7'),
+                reason: initialRenewalForm.reason || '',
+            },
             receipt: {
                 title: '',
                 reference: '',
@@ -990,6 +1096,36 @@
                 conditions: [],
                 qrSvg: '',
                 footerText: '',
+            },
+            init() {
+                if (openRenewalOnLoad && initialRenewalLoan) {
+                    this.openRenewalModal(initialRenewalLoan, false);
+                }
+            },
+            openRenewalModal(loan, resetForm = true) {
+                if (!loan) {
+                    return;
+                }
+
+                this.renewalLoan = {
+                    ...loan,
+                    due_at_label: loan.due_at ? this.formatDate(loan.due_at) : '—',
+                };
+
+                if (resetForm) {
+                    this.renewalForm = {
+                        loan_id: String(loan.id || ''),
+                        requested_days: '7',
+                        reason: '',
+                    };
+                } else {
+                    this.renewalForm.loan_id = String(initialRenewalForm.loan_id || loan.id || '');
+                }
+
+                this.showRenewalModal = true;
+            },
+            closeRenewalModal() {
+                this.showRenewalModal = false;
             },
             openReceipt(payload) {
                 if (!payload) {
@@ -1016,6 +1152,23 @@
             },
             formatMoney(value) {
                 return new Intl.NumberFormat('fr-FR').format(Number(value || 0));
+            },
+            formatDate(value) {
+                if (!value) {
+                    return '—';
+                }
+
+                const parsed = new Date(value);
+
+                if (Number.isNaN(parsed.getTime())) {
+                    return value;
+                }
+
+                return new Intl.DateTimeFormat('fr-FR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                }).format(parsed);
             },
             formatPaymentMethod(value) {
                 const labels = {

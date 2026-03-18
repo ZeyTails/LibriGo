@@ -450,13 +450,16 @@ import './bootstrap';
 // Bind mini filter panel on hero search (Accueil)
 (function () {
     const bindHeroFilters = () => {
+        const searchForm = document.getElementById('heroSearchForm');
         const btn = document.getElementById('heroFilterBtn');
         const panel = document.getElementById('heroFilterPanel');
         const form = document.getElementById('heroFilterForm');
         const search = document.getElementById('heroSearchInput');
-        if (!btn || !panel || !form) return;
+        if (!searchForm || !btn || !panel || !form || !search) return;
         if (btn.dataset.bound === '1') return;
         btn.dataset.bound = '1';
+
+        const sanitizeValue = (value) => value.replace(/\D+/g, '');
 
         const open = () => {
             btn.setAttribute('aria-expanded', 'true');
@@ -484,15 +487,31 @@ import './bootstrap';
         });
 
         const resetBtn = document.getElementById('heroFilterReset');
-        resetBtn && resetBtn.addEventListener('click', (e) => { e.preventDefault(); form.reset(); });
-
-        form.addEventListener('submit', (e) => {
-            const hiddenQ = form.querySelector('input[name="q"]');
-            if (hiddenQ) hiddenQ.value = (search?.value || '').trim();
+        resetBtn && resetBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            const fd = new FormData(form);
+            searchForm.reset();
+            close();
+        });
+
+        ['price_min', 'price_max'].forEach((id) => {
+            const input = document.getElementById(id);
+            if (!input) return;
+            input.addEventListener('input', () => {
+                input.value = sanitizeValue(input.value);
+            });
+            input.addEventListener('keydown', (e) => {
+                const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'];
+                if (allowed.includes(e.key)) return;
+                if (!/^[0-9]$/.test(e.key)) e.preventDefault();
+            });
+        });
+
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            search.value = search.value.trim();
+            const fd = new FormData(searchForm);
             const params = new URLSearchParams(fd);
-            const url = form.action + (params.toString() ? ('?' + params.toString()) : '');
+            const url = searchForm.action + (params.toString() ? ('?' + params.toString()) : '');
             if (window.Livewire && typeof window.Livewire.navigate === 'function') {
                 window.Livewire.navigate(url);
             } else {
@@ -500,6 +519,8 @@ import './bootstrap';
             }
             close();
         });
+
+        close();
     };
 
     const run = () => {

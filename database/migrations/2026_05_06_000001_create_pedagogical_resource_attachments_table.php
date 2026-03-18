@@ -11,9 +11,26 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('pedagogical_resource_attachments')) {
+            Schema::table('pedagogical_resource_attachments', function (Blueprint $table) {
+                if (! $this->hasPedagogicalResourceForeignKey()) {
+                    $table->foreign('pedagogical_resource_id', 'pra_resource_fk')
+                        ->references('id')
+                        ->on('pedagogical_resources')
+                        ->cascadeOnDelete();
+                }
+
+                if (! Schema::hasIndex('pedagogical_resource_attachments', 'pra_resource_order_idx')) {
+                    $table->index(['pedagogical_resource_id', 'display_order'], 'pra_resource_order_idx');
+                }
+            });
+
+            return;
+        }
+
         Schema::create('pedagogical_resource_attachments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('pedagogical_resource_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('pedagogical_resource_id');
             $table->string('file_path');
             $table->string('original_filename');
             $table->string('file_format', 16);
@@ -22,7 +39,12 @@ return new class extends Migration
             $table->unsignedSmallInteger('display_order')->default(0);
             $table->timestamps();
 
-            $table->index(['pedagogical_resource_id', 'display_order']);
+            $table->foreign('pedagogical_resource_id', 'pra_resource_fk')
+                ->references('id')
+                ->on('pedagogical_resources')
+                ->cascadeOnDelete();
+
+            $table->index(['pedagogical_resource_id', 'display_order'], 'pra_resource_order_idx');
         });
     }
 
@@ -32,5 +54,20 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('pedagogical_resource_attachments');
+    }
+
+    private function hasPedagogicalResourceForeignKey(): bool
+    {
+        foreach (Schema::getForeignKeys('pedagogical_resource_attachments') as $foreignKey) {
+            if (
+                $foreignKey['columns'] === ['pedagogical_resource_id']
+                && $foreignKey['foreign_table'] === 'pedagogical_resources'
+                && $foreignKey['foreign_columns'] === ['id']
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 };

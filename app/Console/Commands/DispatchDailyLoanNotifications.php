@@ -35,7 +35,7 @@ class DispatchDailyLoanNotifications extends Command
             ->whereNotNull('due_at')
             ->whereNull('due_soon_reminded_at')
             ->whereBetween('due_at', [$today, $maxDueDate])
-            ->whereNotIn('status', [
+            ->withoutStatuses([
                 LoanStatus::Returned->value,
                 LoanStatus::Cancelled->value,
                 LoanStatus::Lost->value,
@@ -72,7 +72,7 @@ class DispatchDailyLoanNotifications extends Command
             ->whereNull('returned_at')
             ->whereNotNull('due_at')
             ->where('due_at', '<', $today)
-            ->whereNotIn('status', [
+            ->withoutStatuses([
                 LoanStatus::Returned->value,
                 LoanStatus::Cancelled->value,
                 LoanStatus::Lost->value,

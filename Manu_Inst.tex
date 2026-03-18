@@ -1,0 +1,324 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{setspace}
+
+\geometry{margin=2.5cm}
+\setstretch{1.15}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{220,220,220}
+\definecolor{codecomment}{RGB}{0,128,0}
+
+\lstdefinestyle{shellstyle}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    commentstyle=\color{codecomment}
+}
+
+\title{Manuel d'installation\\[0.3em]\large LibriGo}
+\author{}
+\date{Mars 2026}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{3cm}
+    {\LARGE \textbf{Manuel d'installation}\par}
+    \vspace{0.5cm}
+    {\Large LibriGo\par}
+    \vspace{1.5cm}
+    {\large Application web de gestion et de consultation de livres\par}
+    \vspace{2cm}
+
+    \begin{tabular}{>{\bfseries}l l}
+        Application : & LibriGo \\
+        Framework : & Laravel 11 \\
+        Version du document : & 1.2 \\
+        Date : & Mars 2026 \\
+    \end{tabular}
+
+    \vfill
+    {\large Document de mise en service locale\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Présentation du projet}
+
+LibriGo est une application web développée avec \textbf{Laravel 11}. Elle permet la gestion, la consultation et la lecture de livres dans un environnement numérique.
+
+Le présent document a pour objectif de décrire la procédure d'installation locale de l'application afin de permettre sa mise en service sur un poste de travail.
+
+\section{Prérequis techniques}
+
+L'installation de LibriGo nécessite les éléments suivants :
+
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Élément & Version recommandée \\
+\midrule
+PHP & 8.2 ou supérieur \\
+Composer & 2.x \\
+Node.js & 18 ou supérieur \\
+npm & 9 ou supérieur \\
+MySQL & 8.0+ \\
+ou MariaDB & 10.6+ \\
+Serveur local & Laragon, XAMPP ou équivalent \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les extensions PHP suivantes doivent être activées :
+
+\begin{lstlisting}[style=shellstyle]
+extension=bcmath
+extension=ctype
+extension=fileinfo
+extension=json
+extension=mbstring
+extension=openssl
+extension=pdo_mysql
+extension=tokenizer
+extension=xml
+\end{lstlisting}
+
+Pour un environnement Windows, l'utilisation de \textbf{Laragon} ou \textbf{XAMPP} est recommandée, car ces outils regroupent déjà le serveur web, PHP, MySQL et phpMyAdmin.
+
+\section{Installation des dépendances}
+
+Après récupération du projet, ouvrir un terminal à la racine du dossier.
+
+Si le projet est obtenu depuis un dépôt Git, utiliser :
+
+\begin{lstlisting}[style=shellstyle]
+git clone <url-du-depot> LibriGo
+cd LibriGo
+\end{lstlisting}
+
+Installer ensuite les dépendances PHP et JavaScript :
+
+\begin{lstlisting}[style=shellstyle]
+composer install
+npm install
+\end{lstlisting}
+
+Remarque importante :
+
+\begin{itemize}[leftmargin=1.5em]
+    \item si l'application est lancée avec \texttt{php artisan serve}, le projet peut être placé dans n'importe quel dossier ;
+    \item si l'application est servie directement par Apache ou Nginx via XAMPP ou Laragon, il est préférable de placer le projet dans leur répertoire web (\texttt{htdocs} ou \texttt{www}).
+\end{itemize}
+
+\section{Configuration de l'environnement}
+
+Créer le fichier \texttt{.env} à partir du fichier modèle :
+
+\begin{lstlisting}[style=shellstyle]
+copy .env.example .env
+\end{lstlisting}
+
+Sous Linux ou macOS :
+
+\begin{lstlisting}[style=shellstyle]
+cp .env.example .env
+\end{lstlisting}
+
+Générer ensuite la clé d'application :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan key:generate
+\end{lstlisting}
+
+Les paramètres essentiels du fichier \texttt{.env} doivent être vérifiés, notamment :
+
+\begin{lstlisting}[style=shellstyle]
+APP_NAME=LibriGo
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost
+
+APP_LOCALE=fr
+APP_FALLBACK_LOCALE=fr
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=librigo
+DB_USERNAME=root
+DB_PASSWORD=
+
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+MAIL_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
+MAIL_ENCRYPTION=null
+MAIL_FROM_ADDRESS="support@librigo.com"
+MAIL_FROM_NAME="Support ${APP_NAME}"
+\end{lstlisting}
+
+Ces paramètres peuvent être adaptés selon la configuration de la machine utilisée.
+
+\section{Initialisation de la base de données}
+
+Créer une base de données nommée \texttt{librigo} via phpMyAdmin ou via une commande SQL.
+
+Exemple :
+
+\begin{lstlisting}[style=shellstyle]
+CREATE DATABASE librigo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+\end{lstlisting}
+
+Une fois la base créée, lancer les migrations :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan migrate
+\end{lstlisting}
+
+Pour charger des données de démonstration utiles aux vérifications fonctionnelles :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan db:seed
+\end{lstlisting}
+
+Il est également possible d'exécuter directement :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan migrate --seed
+\end{lstlisting}
+
+Enfin, créer le lien de stockage public nécessaire à l'affichage de certaines ressources :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan storage:link
+\end{lstlisting}
+
+\section{Lancement de l'application}
+
+Compiler les ressources front-end avec :
+
+\begin{lstlisting}[style=shellstyle]
+npm run dev
+\end{lstlisting}
+
+Lancer ensuite l'application avec Laravel :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan serve
+\end{lstlisting}
+
+Dans ce cas, l'application est généralement accessible à l'adresse suivante :
+
+\begin{lstlisting}[style=shellstyle]
+http://127.0.0.1:8000
+\end{lstlisting}
+
+Si le projet est servi directement par XAMPP ou Laragon, l'accès peut également se faire via une URL locale telle que :
+
+\begin{lstlisting}[style=shellstyle]
+http://localhost/LibriGo/public
+\end{lstlisting}
+
+ou
+
+\begin{lstlisting}[style=shellstyle]
+http://librigo.test
+\end{lstlisting}
+
+Pour le traitement des tâches asynchrones, il est recommandé de lancer également :
+
+\begin{lstlisting}[style=shellstyle]
+php artisan queue:work
+\end{lstlisting}
+
+Si les emails doivent être testés en local, Mailpit peut être démarré avec l'exécutable fourni dans le projet :
+
+\begin{lstlisting}[style=shellstyle]
+mailpit\mailpit.exe
+\end{lstlisting}
+
+\section{Vérification de l'installation}
+
+L'installation peut être considérée comme réussie lorsque les points suivants sont vérifiés :
+
+\begin{itemize}[leftmargin=1.5em]
+    \item la page d'accueil de l'application s'affiche correctement ;
+    \item le catalogue est accessible ;
+    \item les images et ressources visuelles sont chargées ;
+    \item les tables ont bien été créées dans la base de données ;
+    \item les données de démonstration sont présentes après exécution du seeding ;
+    \item les emails de test apparaissent dans Mailpit, si ce service est utilisé.
+\end{itemize}
+
+Le projet contient une route de test pour les emails :
+
+\begin{lstlisting}[style=shellstyle]
+/mail-test
+\end{lstlisting}
+
+Exemple :
+
+\begin{lstlisting}[style=shellstyle]
+http://127.0.0.1:8000/mail-test
+\end{lstlisting}
+
+Le seeding génère également des comptes de démonstration. Les adresses email varient selon l'exécution, mais le mot de passe utilisé est :
+
+\begin{lstlisting}[style=shellstyle]
+12345678
+\end{lstlisting}
+
+\section{Problèmes courants et conclusion}
+
+Les difficultés les plus fréquentes rencontrées lors de l'installation sont les suivantes :
+
+\begin{itemize}[leftmargin=1.5em]
+    \item erreur de connexion à la base de données : vérifier les paramètres \texttt{DB\_*} du fichier \texttt{.env} ainsi que le démarrage de MySQL ;
+    \item images non affichées : exécuter \texttt{php artisan storage:link} ;
+    \item emails absents : vérifier que Mailpit et \texttt{php artisan queue:work} sont bien lancés ;
+    \item modifications non prises en compte : vider les caches avec \texttt{php artisan optimize:clear}.
+\end{itemize}
+
+En conclusion, l'installation de LibriGo repose sur une procédure standard Laravel :
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item installer les dépendances ;
+    \item configurer le fichier \texttt{.env} ;
+    \item créer la base de données ;
+    \item exécuter les migrations et les données de démonstration ;
+    \item démarrer l'application et les services utiles.
+\end{enumerate}
+
+Une fois ces étapes terminées, l'application est prête à être utilisée en environnement local.
+
+\end{document}

@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('reference')->unique();
-            $table->string('status')->default('pending');
+            $table->string('status')->default('en_attente');
             $table->string('payment_method')->default('standard');
             $table->string('phone_prefix', 4)->nullable();
             $table->string('phone_number', 16)->nullable();
