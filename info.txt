@@ -1,0 +1,223 @@
+Proprietes candidates pour les supports pedagogiques
+===================================================
+
+Objectif
+--------
+Lister les champs possibles pour une future table du type:
+- pedagogical_resources
+
+
+1. Proprietes essentielles
+--------------------------
+- id
+- title
+- slug
+- type
+  Valeurs possibles:
+  - course_support
+  - memoire
+- summary
+- description
+- cover
+- language
+- page_count
+- published_at
+- created_at
+- updated_at
+
+
+2. Proprietes de rattachement
+-----------------------------
+- uploaded_by_user_id
+  Utilisateur qui met le document sur la plateforme
+
+- approved_by_user_id
+  Admin ou moderateur qui valide la publication
+
+- category_id
+  Si tu veux rattacher le support a une categorie existante
+
+- genre_id
+  Optionnel si tu veux reutiliser la logique actuelle de genre
+
+
+3. Proprietes academiques
+-------------------------
+- department_code
+  Ex: ITER, GMPE, ICRH, SEG, IAA, GCV
+
+- specialization_code
+  Matiere, ECUE, specialite ou domaine
+
+- course_name
+  Nom du cours ou de l'UE
+
+- academic_year
+  Ex: 2025-2026
+
+- semester
+  Ex: S1, S2
+
+- level
+  Ex: Licence 1, Licence 2, Licence 3, Master 1, Master 2
+
+- class_group
+  Ex: Groupe A, B, Soir, etc.
+
+
+4. Proprietes d'auteur / origine
+--------------------------------
+- author_label
+  Nom affiche de l'auteur du support
+
+- author_user_id
+  Si tu veux lier le document a un utilisateur interne
+
+- teacher_id
+  Si tu veux lier explicitement un support a un profil enseignant
+
+- supervisor_label
+  Utile surtout pour un memoire
+
+- institution_name
+- faculty_name
+- department_name
+
+
+5. Proprietes fichier
+---------------------
+- file_format
+  Valeurs possibles:
+  - pdf
+  - epub
+  - docx
+  - pptx
+  - zip
+
+- file_path
+- original_filename
+- file_size_mb
+- mime_type
+- version_label
+  Ex: v1, v2, version revisee
+
+
+6. Proprietes de visibilite / acces
+-----------------------------------
+- visibility
+  Valeurs possibles:
+  - public
+  - students
+  - teachers
+  - private
+
+- access_scope
+  Si tu veux restreindre encore plus:
+  - all
+  - by_department
+  - by_level
+  - by_course
+
+- is_downloadable
+- is_readable_online
+
+
+7. Proprietes de workflow
+-------------------------
+- status
+  Valeurs possibles:
+  - draft
+  - pending
+  - approved
+  - rejected
+  - archived
+
+- submitted_at
+- reviewed_at
+- rejected_at
+- rejection_reason
+- archived_at
+
+
+8. Proprietes specifiques aux memoires
+--------------------------------------
+- defense_year
+- jury_label
+- abstract
+- keywords
+- research_theme
+
+
+9. Proprietes specifiques aux supports de cours
+-----------------------------------------------
+- teaching_unit_code
+- teaching_unit_name
+- chapter_count
+- estimated_reading_minutes
+- target_audience
+
+
+10. Proprietes de suivi
+-----------------------
+- download_count
+- view_count
+- favorite_count
+
+
+11. Proprietes optionnelles avancees
+------------------------------------
+- thumbnail_path
+- attachment_count
+- metadata_json
+- notes_internal
+- source_type
+  Valeurs possibles:
+  - uploaded
+  - imported
+  - migrated
+
+
+12. Recommendation minimale
+---------------------------
+Si tu veux commencer simple, je te conseille ce noyau:
+- id
+- title
+- slug
+- type
+- summary
+- description
+- cover
+- uploaded_by_user_id
+- approved_by_user_id
+- status
+- visibility
+- category_id
+- department_code
+- specialization_code
+- course_name
+- academic_year
+- semester
+- level
+- author_label
+- supervisor_label
+- file_format
+- file_path
+- original_filename
+- file_size_mb
+- page_count
+- published_at
+- created_at
+- updated_at
+
+
+13. Champs a ne pas forcer au debut
+-----------------------------------
+Je ne conseille pas de rendre obligatoires des le debut:
+- isbn
+- price
+- discount_price
+- edition_type
+- loan fields
+- order fields
+
+Ces champs collent aux livres du catalogue, pas forcement aux supports pedagogiques.

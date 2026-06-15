@@ -104,11 +104,24 @@
                             <label class="block text-[16px] font-normal text-[#666]">Quel est votre mot de passe ?</label>
                             <div class="relative mt-2" x-data="{show:false}">
                                 <input :type="show ? 'text' : 'password'" id="password" name="password" x-model="p1"
-                                       class="block w-full rounded-[10px] border px-4 py-3 text-[16px] text-[#666] placeholder-[#666] focus:outline-none"
+                                       class="hide-password-reveal block w-full rounded-[10px] border px-4 py-3 pr-12 text-[16px] text-[#666] placeholder-[#666] focus:outline-none"
                                        :class="(p1.length>0 && p1.length<8) ? 'border-rose-400 focus:border-rose-400' : 'border-[#E5E5E5] focus:border-[#66A5C9]'"
                                        placeholder="Entrez votre mot de passe" autocomplete="new-password" required />
                                 <button type="button" @click="show=!show" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#666] hover:text-[#333]">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor"/></svg>
+                                    <svg x-show="!show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-5 w-5">
+                                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                        <circle cx="12" cy="12" r="3.2" />
+                                    </svg>
+                                    <svg x-show="show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-5 w-5">
+                                        <path d="M3 3l18 18" />
+                                        <path d="M10.6 10.6a2.9 2.9 0 0 0 3.8 3.8" />
+                                        <path d="M9.9 4.3A9.7 9.7 0 0 1 12 4c6 0 9.5 6 9.5 6a17.9 17.9 0 0 1-4.1 4.9" />
+                                        <path d="M6.3 6.3A17.8 17.8 0 0 0 2.5 10s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6" />
+                                    </svg>
                                 </button>
                             </div>
                             @error('password')
@@ -118,11 +131,24 @@
                             <label class="block text-[16px] font-normal text-[#666] mt-6">Confirmez votre mot de passe</label>
                             <div class="relative mt-2" x-data="{show:false}">
                                 <input :type="show ? 'text' : 'password'" id="password_confirmation" name="password_confirmation" x-model="p2" autocomplete="new-password"
-                                       class="block w-full rounded-[10px] border px-4 py-3 text-[16px] text-[#666] placeholder-[#666] focus:outline-none"
+                                       class="hide-password-reveal block w-full rounded-[10px] border px-4 py-3 pr-12 text-[16px] text-[#666] placeholder-[#666] focus:outline-none"
                                        :class="(p2.length>0 && p1!==p2) ? 'border-rose-400 focus:border-rose-400' : 'border-[#E5E5E5] focus:border-[#66A5C9]'"
                                        placeholder="Répétez votre mot de passe" required />
                                 <button type="button" @click="show=!show" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#666] hover:text-[#333]">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor"/></svg>
+                                    <svg x-show="!show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-5 w-5">
+                                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                        <circle cx="12" cy="12" r="3.2" />
+                                    </svg>
+                                    <svg x-show="show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-5 w-5">
+                                        <path d="M3 3l18 18" />
+                                        <path d="M10.6 10.6a2.9 2.9 0 0 0 3.8 3.8" />
+                                        <path d="M9.9 4.3A9.7 9.7 0 0 1 12 4c6 0 9.5 6 9.5 6a17.9 17.9 0 0 1-4.1 4.9" />
+                                        <path d="M6.3 6.3A17.8 17.8 0 0 0 2.5 10s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6" />
+                                    </svg>
                                 </button>
                             </div>
                             <template x-if="p1.length>0 && p2.length>0 && p1!==p2">

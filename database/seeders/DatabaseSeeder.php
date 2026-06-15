@@ -16,6 +16,9 @@ class DatabaseSeeder extends Seeder
             GenreSeeder::class,
             GenreGroupSeeder::class,
             BookSeeder::class,
+            DemoUsersSeeder::class,
+            DemoCouponsSeeder::class,
+            DemoOrdersAndLoansSeeder::class,
         ]);
     }
 }

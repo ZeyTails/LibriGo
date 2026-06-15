@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Teacher;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
@@ -75,6 +77,12 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $isNotificationsForm = $request->boolean('notifications_form');
+        $user = $request->user()->loadMissing(['student', 'teacher']);
+
+        if ($isNotificationsForm) {
+            return Redirect::back()->with('status', 'notifications-updated');
+        }
 
         // Backward compatibility with legacy "name" input.
         if (!empty($validated['name']) && empty($validated['first_name'])) {
@@ -85,13 +93,31 @@ class ProfileController extends Controller
 
         unset($validated['name']);
 
-        $request->user()->fill($validated);
+        $studentData = Arr::only($validated, ['student_major', 'student_level']);
+        $teacherData = Arr::only($validated, ['teacher_departments', 'teacher_specializations']);
+        $userData = Arr::only($validated, ['username', 'first_name', 'last_name', 'email', 'phone', 'gender', 'bio']);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill($userData);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
+
+        if ($user->isStudent() && $user->student) {
+            $user->student->update([
+                'major' => $studentData['student_major'] ?? $user->student->major,
+                'level' => $studentData['student_level'] ?? $user->student->level,
+            ]);
+        }
+
+        if ($user->isTeacher() && $user->teacher instanceof Teacher) {
+            $user->teacher->update([
+                'departments' => array_values(array_unique($teacherData['teacher_departments'] ?? $user->teacher->departments ?? [])),
+                'specializations' => array_values(array_unique($teacherData['teacher_specializations'] ?? $user->teacher->specializations ?? [])),
+            ]);
+        }
 
         return Redirect::back()->with('status', 'profile-updated');
     }

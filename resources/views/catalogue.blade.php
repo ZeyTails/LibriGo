@@ -293,19 +293,21 @@
                                             @endif
                                         </div>
                                     </a>
-                                    <button
-                                        type="button"
-                                        data-cart-book-id="{{ $book->id }}"
-                                        data-cart-type="{{ $type }}"
-                                        data-cart-days="{{ $defaultDays }}"
-                                        data-cart-in="{{ $inCart ? '1' : '0' }}"
-                                        data-label-add="Ajouter au panier"
-                                        data-label-remove="Retirer du panier"
-                                        class="js-add-to-cart absolute bottom-0 right-0 z-10 w-10 h-10 bg-[#419ED1] flex items-center justify-center text-white hover:bg-[#2f89bb] transition-colors"
-                                    >
-                                        <span class="sr-only" data-cart-label>{{ $inCart ? 'Retirer du panier' : 'Ajouter au panier' }}</span>
-                                        <x-icon.cart class="w-4 h-4" />
-                                    </button>
+                                    @unless ($isFree)
+                                        <button
+                                            type="button"
+                                            data-cart-book-id="{{ $book->id }}"
+                                            data-cart-type="{{ $type }}"
+                                            data-cart-days="{{ $defaultDays }}"
+                                            data-cart-in="{{ $inCart ? '1' : '0' }}"
+                                            data-label-add="Ajouter au panier"
+                                            data-label-remove="Retirer du panier"
+                                            class="js-add-to-cart absolute bottom-0 right-0 z-10 w-10 h-10 bg-[#419ED1] flex items-center justify-center text-white hover:bg-[#2f89bb] transition-colors"
+                                        >
+                                            <span class="sr-only" data-cart-label>{{ $inCart ? 'Retirer du panier' : 'Ajouter au panier' }}</span>
+                                            <x-icon.cart class="w-4 h-4" />
+                                        </button>
+                                    @endunless
                                 </div>
                                 <div class="p-4 flex flex-col flex-1">
                                     <div class="flex-1">

@@ -88,6 +88,12 @@
   display: none;
 }
 
+/* Hide native password reveal buttons when a custom toggle icon is rendered. */
+.hide-password-reveal::-ms-reveal,
+.hide-password-reveal::-ms-clear {
+  display: none;
+}
+
 .pdf-text-layer {
   position: absolute;
   inset: 0;

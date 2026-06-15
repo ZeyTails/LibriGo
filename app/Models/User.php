@@ -22,6 +22,7 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
         'username',
         'email',
         'phone',
+        'bio',
         'password',
         'registered_at',
         'last_login',

@@ -3,7 +3,7 @@
     $roleLabel = $user?->role === 'Teacher' ? 'Encadrant' : 'Lecteur';
 
     $isDashboardActive = request()->routeIs('dashboard');
-    $isProfileActive   = request()->routeIs('profile.*');
+    $isCommunityActive = request()->is('communaute*') || request()->routeIs('community.*');
     $isLoansActive     = request()->is('mes-prets*') || request()->routeIs('loans.*');
     $isEbooksActive    = request()->is('mes-ebooks*') || request()->routeIs('ebooks.*');
     $isSettingsActive  = request()->is('parametres*') || request()->routeIs('settings.*');
@@ -63,16 +63,16 @@
                 </span>
             </a>
 
-            {{-- Compte --}}
+            {{-- Communaute --}}
             <a
-                href="{{ route('profile.edit') }}"
+                href="{{ route('community.index') }}"
                 wire:navigate
                 class="sidebar-nav-link flex items-center gap-3 rounded-[10px] px-3 py-3 transition
-                    {{ $isProfileActive ? 'sidebar-nav-link--active bg-[#3FA4DB] text-white shadow-lg' : 'text-[#11145780] hover:bg-slate-100/70' }}"
+                    {{ $isCommunityActive ? 'sidebar-nav-link--active bg-[#3FA4DB] text-white shadow-lg' : 'text-[#11145780] hover:bg-slate-100/70' }}"
             >
                 <span
                     class="sidebar-nav-icon grid place-items-center w-10 h-10 rounded-[10px] text-current
-                        {{ $isProfileActive ? 'text-white' : ' text-[#111457]' }}"
+                        {{ $isCommunityActive ? 'text-white' : ' text-[#111457]' }}"
                     aria-hidden="true"
                 >
                     <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6">
@@ -81,8 +81,8 @@
                     </svg>
                 </span>
 
-                <span class="sidebar-label text-sm font-semibold uppercase tracking-wide transition {{ $isProfileActive ? 'text-white' : 'text-slate-400' }}">
-                    Compte
+                <span class="sidebar-label text-sm font-semibold uppercase tracking-wide transition {{ $isCommunityActive ? 'text-white' : 'text-slate-400' }}">
+                    Communauté
                 </span>
             </a>
 
@@ -203,6 +203,142 @@
     </div>
 </aside>
 
+{{-- =========================
+    MOBILE NAVIGATION
+========================= --}}
+<div id="dashboardMobileOverlay" class="dashboard-mobile-overlay lg:hidden fixed inset-0 z-[60] bg-black/40"></div>
+
+<aside
+    id="dashboardMobileSidebar"
+    class="dashboard-mobile-sidebar lg:hidden fixed inset-y-0 left-0 z-[70] w-[88%] max-w-[340px] bg-white shadow-2xl"
+    aria-label="Menu mobile"
+>
+    <div class="h-full flex flex-col">
+        <div class="px-4 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center shrink-0">
+                    @if ($user?->avatar)
+                        <img src="{{ $user->avatar }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
+                    @else
+                        <span class="sr-only">Photo de profil</span>
+                    @endif
+                </div>
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-[#111457] truncate">{{ $user?->first_name }} {{ $user?->last_name }}</p>
+                    <p class="text-xs font-medium text-[#8B8BB3]">{{ $roleLabel }}</p>
+                </div>
+            </div>
+            <button
+                type="button"
+                id="dashboardMobileMenuClose"
+                class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-600 hover:bg-slate-100 transition"
+                aria-label="Fermer le menu"
+            >
+                <x-heroicon-o-x-mark class="w-5 h-5" />
+            </button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-2" aria-label="Navigation dashboard mobile">
+            <a href="{{ route('dashboard') }}" wire:navigate data-dashboard-mobile-close
+                class="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isDashboardActive ? 'bg-[#3FA4DB] text-white' : 'text-[#111457] hover:bg-slate-100' }}">
+                <span>Dashboard</span>
+                <x-heroicon-o-chevron-right class="w-4 h-4" />
+            </a>
+            <a href="{{ route('community.index') }}" wire:navigate data-dashboard-mobile-close
+                class="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isCommunityActive ? 'bg-[#3FA4DB] text-white' : 'text-[#111457] hover:bg-slate-100' }}">
+                <span>Communauté</span>
+                <x-heroicon-o-chevron-right class="w-4 h-4" />
+            </a>
+            <a href="{{ url('/mes-prets') }}" wire:navigate data-dashboard-mobile-close
+                class="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isLoansActive ? 'bg-[#3FA4DB] text-white' : 'text-[#111457] hover:bg-slate-100' }}">
+                <span>Mes prêts</span>
+                <x-heroicon-o-chevron-right class="w-4 h-4" />
+            </a>
+            <a href="{{ url('/mes-ebooks') }}" wire:navigate data-dashboard-mobile-close
+                class="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isEbooksActive ? 'bg-[#3FA4DB] text-white' : 'text-[#111457] hover:bg-slate-100' }}">
+                <span>Mes Ebooks</span>
+                <x-heroicon-o-chevron-right class="w-4 h-4" />
+            </a>
+            <a href="{{ url('/parametres') }}" wire:navigate data-dashboard-mobile-close
+                class="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isSettingsActive ? 'bg-[#3FA4DB] text-white' : 'text-[#111457] hover:bg-slate-100' }}">
+                <span>Paramètre</span>
+                <x-heroicon-o-chevron-right class="w-4 h-4" />
+            </a>
+            <a href="{{ url('/support') }}" wire:navigate data-dashboard-mobile-close
+                class="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isSupportActive ? 'bg-[#3FA4DB] text-white' : 'text-[#111457] hover:bg-slate-100' }}">
+                <span>Support</span>
+                <x-heroicon-o-chevron-right class="w-4 h-4" />
+            </a>
+        </nav>
+
+        <div class="px-3 py-4 border-t border-slate-100">
+            <form method="POST" action="{{ route('logout') }}" class="block">
+                @csrf
+                <button
+                    type="button"
+                    id="dashboardLogoutButtonMobile"
+                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[#111457] border border-[#dbe0ef] hover:bg-slate-50 transition"
+                >
+                    <x-heroicon-o-arrow-left-on-rectangle class="w-5 h-5" />
+                    <span>Se déconnecter</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</aside>
+
+<header class="dashboard-mobile-topbar lg:hidden fixed top-0 inset-x-0 z-[50] bg-white border-b border-slate-100">
+    <div class="px-4 h-16 flex items-center justify-between gap-3">
+        <button
+            type="button"
+            id="dashboardMobileMenuToggle"
+            class="w-10 h-10 inline-flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 transition"
+            aria-expanded="false"
+            aria-controls="dashboardMobileSidebar"
+            aria-label="Ouvrir le menu"
+        >
+            <x-heroicon-o-bars-3 class="w-6 h-6" />
+        </button>
+
+        <a href="{{ url('/') }}" wire:navigate class="select-none">
+            <img
+                src="{{ asset('storage/img/LibriDash.svg') }}"
+                alt="LibriGo"
+                class="w-[110px] h-auto object-contain"
+                loading="lazy"
+            />
+        </a>
+
+        <div class="w-10 h-10 rounded-full bg-[#D9D9D9] overflow-hidden flex items-center justify-center shrink-0">
+            @if ($user?->avatar)
+                <img src="{{ $user->avatar }}" alt="Photo de profil" class="w-full h-full object-cover" loading="lazy">
+            @else
+                <span class="sr-only">Photo de profil</span>
+            @endif
+        </div>
+    </div>
+
+    <div class="px-4 pb-3">
+        <form action="{{ route('catalogue') }}" method="GET">
+            <label for="dashboard-search-mobile" class="sr-only">Rechercher un livre</label>
+            <div class="relative rounded-full bg-[#F5F5F5] focus-within:ring-2 focus-within:ring-[#419ED1]/40 transition">
+                <input
+                    id="dashboard-search-mobile"
+                    name="q"
+                    type="text"
+                    placeholder="Rechercher un livre..."
+                    class="w-full bg-transparent border-none rounded-full px-4 py-2.5 pr-11 text-sm text-slate-700 placeholder:text-slate-400 focus:ring-0 focus:outline-none"
+                />
+                <button type="submit" class="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 transition">
+                    <span class="sr-only">Lancer la recherche</span>
+                    <x-heroicon-o-magnifying-glass class="w-4 h-4" />
+                </button>
+            </div>
+        </form>
+    </div>
+</header>
+<div class="dashboard-mobile-topbar-spacer lg:hidden"></div>
+
 {{-- Menu de confirmation déconnexion--}}
 <div
     id="dashboardLogoutModal"
@@ -240,7 +376,7 @@
 {{-- =========================
     TOP NAVBAR
 ========================= --}}
-<header class="dashboard-topbar w-full pr-[60px] py-5 bg-white">
+<header class="dashboard-topbar hidden lg:block w-full pr-[60px] py-5 bg-white">
     <div class="grid grid-cols-[max-content_1fr_max-content] items-center gap-6">
         {{-- Logo --}}
         <div class="flex items-center gap-4 text-[#111457]">
@@ -302,7 +438,7 @@
         </div>
     </div>
 </header>
-<div class="dashboard-topbar-spacer"></div>
+<div class="dashboard-topbar-spacer hidden lg:block"></div>
 
 {{-- =========================
     STYLES
@@ -324,6 +460,34 @@
 
     .dashboard-topbar-spacer {
         height: 96px;
+    }
+
+    .dashboard-mobile-topbar-spacer {
+        height: 130px;
+    }
+
+    .dashboard-mobile-overlay {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .dashboard-mobile-sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+
+    body.dashboard-mobile-menu-open {
+        overflow: hidden;
+    }
+
+    body.dashboard-mobile-menu-open .dashboard-mobile-overlay {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.dashboard-mobile-menu-open .dashboard-mobile-sidebar {
+        transform: translateX(0);
     }
 
     /* labels hidden by default (collapsed) */
@@ -422,14 +586,13 @@
 ========================= --}}
 <script>
     (() => {
+        const body = document.body;
         const sidebar = document.getElementById('dashboardSidebar');
         const toggle  = document.getElementById('dashboardSidebarToggle');
-        if (!sidebar || !toggle) return;
-
-        const body = document.body;
 
         const KEY = 'dashboard.sidebar.collapsed';
         const lgQuery = window.matchMedia('(min-width: 1024px)');
+        const mobileOpenClass = 'dashboard-mobile-menu-open';
 
         const CLASSES = {
             bodyWithSidebar: 'dashboard-with-sidebar',
@@ -440,6 +603,11 @@
             widthExpanded: 'w-[264px]',
         };
 
+        const mobileMenuToggle = document.getElementById('dashboardMobileMenuToggle');
+        const mobileMenuClose = document.getElementById('dashboardMobileMenuClose');
+        const mobileOverlay = document.getElementById('dashboardMobileOverlay');
+        const mobileCloseLinks = document.querySelectorAll('[data-dashboard-mobile-close]');
+
         // default: collapsed, but restore from localStorage if present
         let isCollapsed = true;
         const saved = localStorage.getItem(KEY);
@@ -447,6 +615,7 @@
         if (saved === '1') isCollapsed = true;
 
         const applyState = () => {
+            if (!sidebar || !toggle) return;
             // width
             sidebar.classList.toggle(CLASSES.widthCollapsed, isCollapsed);
             sidebar.classList.toggle(CLASSES.widthExpanded, !isCollapsed);
@@ -463,38 +632,82 @@
 
         const syncViewportState = () => {
             if (lgQuery.matches) {
-                body.classList.add(CLASSES.bodyWithSidebar);
-                applyState();
+                if (sidebar && toggle) {
+                    body.classList.add(CLASSES.bodyWithSidebar);
+                    applyState();
+                }
+                body.classList.remove(mobileOpenClass);
+                mobileMenuToggle?.setAttribute('aria-expanded', 'false');
             } else {
                 // on mobile: sidebar hidden by Tailwind anyway
                 body.classList.remove(CLASSES.bodyWithSidebar, CLASSES.bodyCollapsed);
-                toggle.setAttribute('aria-expanded', 'false');
+                toggle?.setAttribute('aria-expanded', 'false');
             }
         };
 
-        toggle.addEventListener('click', () => {
-            if (!lgQuery.matches) return;
-            isCollapsed = !isCollapsed;
-            localStorage.setItem(KEY, isCollapsed ? '1' : '0');
-            applyState();
+        if (sidebar && toggle) {
+            toggle.addEventListener('click', () => {
+                if (!lgQuery.matches) return;
+                isCollapsed = !isCollapsed;
+                localStorage.setItem(KEY, isCollapsed ? '1' : '0');
+                applyState();
+            });
+        }
+
+        if (typeof lgQuery.addEventListener === 'function') {
+            lgQuery.addEventListener('change', syncViewportState);
+        } else if (typeof lgQuery.addListener === 'function') {
+            lgQuery.addListener(syncViewportState);
+        }
+
+        // Mobile menu
+        const closeMobileMenu = () => {
+            body.classList.remove(mobileOpenClass);
+            mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+        };
+
+        const openMobileMenu = () => {
+            body.classList.add(mobileOpenClass);
+            mobileMenuToggle?.setAttribute('aria-expanded', 'true');
+        };
+
+        mobileMenuToggle?.addEventListener('click', () => {
+            if (body.classList.contains(mobileOpenClass)) {
+                closeMobileMenu();
+                return;
+            }
+            openMobileMenu();
         });
 
-        lgQuery.addEventListener('change', syncViewportState);
-        syncViewportState();
+        mobileMenuClose?.addEventListener('click', closeMobileMenu);
+        mobileOverlay?.addEventListener('click', closeMobileMenu);
+        mobileCloseLinks.forEach((link) => link.addEventListener('click', closeMobileMenu));
 
         // Logout confirm modal
-        const logoutBtn     = document.getElementById('dashboardLogoutButton');
-        const logoutModal   = document.getElementById('dashboardLogoutModal');
-        const logoutCancel  = document.getElementById('logoutCancel');
+        const logoutButtons = [
+            document.getElementById('dashboardLogoutButton'),
+            document.getElementById('dashboardLogoutButtonMobile'),
+        ].filter(Boolean);
+        const logoutModal = document.getElementById('dashboardLogoutModal');
+        const logoutCancel = document.getElementById('logoutCancel');
         const logoutConfirm = document.getElementById('logoutConfirm');
-        const logoutForm    = logoutBtn?.closest('form');
+        let pendingLogoutForm = null;
 
-        const openLogoutModal = () => logoutModal?.classList.remove('hidden');
-        const closeLogoutModal = () => logoutModal?.classList.add('hidden');
+        const openLogoutModal = (form) => {
+            pendingLogoutForm = form ?? null;
+            logoutModal?.classList.remove('hidden');
+        };
+        const closeLogoutModal = () => {
+            logoutModal?.classList.add('hidden');
+            pendingLogoutForm = null;
+        };
 
-        logoutBtn?.addEventListener('click', (e) => {
-            e.preventDefault();
-            openLogoutModal();
+        logoutButtons.forEach((button) => {
+            button.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeMobileMenu();
+                openLogoutModal(button.closest('form'));
+            });
         });
 
         logoutCancel?.addEventListener('click', () => closeLogoutModal());
@@ -502,7 +715,17 @@
             if (e.target === logoutModal) closeLogoutModal();
         });
         logoutConfirm?.addEventListener('click', () => {
-            if (logoutForm) logoutForm.submit();
+            if (pendingLogoutForm) {
+                pendingLogoutForm.submit();
+            }
         });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            closeMobileMenu();
+            closeLogoutModal();
+        });
+
+        syncViewportState();
     })();
 </script>

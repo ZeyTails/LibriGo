@@ -1,3 +1,25 @@
+## [0.1.10] - 13-03-2026
+
+### Ajouté
+
+* **Seeders de demonstration**
+
+  * `database/seeders/DemoCouponsSeeder.php`, `database/seeders/DemoOrdersAndLoansSeeder.php`, `database/seeders/DemoUsersSeeder.php` — jeux de donnees de demonstration pour coupons, commandes, prets et utilisateurs.
+
+* **Profil utilisateur**
+
+  * `database/migrations/2026_03_10_000001_add_bio_to_users_table.php` — ajout d'une biographie utilisateur dans le profil.
+
+### Modifie
+
+* **Dashboard et espaces personnels**
+
+  * `resources/views/dashboard.blade.php`, `resources/views/layouts/dashboard-navigation.blade.php`, `resources/views/settings/index.blade.php`, `resources/views/loans/index.blade.php` — ameliorations visuelles et structurelles des espaces utilisateur.
+
+* **Profil, auth et tests**
+
+  * `app/Http/Controllers/ProfileController.php`, `app/Http/Requests/ProfileUpdateRequest.php`, `resources/views/auth/reset-password.blade.php`, `resources/views/auth/reset-with-code.blade.php`, `tests/Feature/Auth/PasswordUpdateTest.php`, `tests/Feature/ProfileTest.php` — ajustements du profil, reinitialisation mot de passe et couverture de tests.
+
 ## [0.1.9] - 02-03-2026
 
 ### Ajouté

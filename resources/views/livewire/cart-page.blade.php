@@ -137,7 +137,7 @@
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-2 gap-3 w-full sm:w-auto sm:flex sm:flex-nowrap sm:items-center sm:justify-start sm:gap-10 sm:pl-8 sm:border-l sm:border-[#E0E3ED]">
+                                <div class="grid grid-cols-2 gap-3 w-full sm:w-auto sm:flex sm:flex-nowrap sm:items-center sm:justify-start sm:gap-10 sm:pl-8 sm:border-l sm:border-[#E0E3ED] mx-[30px]">
                                     <div class="text-[#282773] font-semibold text-[15px] sm:text-[16px] w-full sm:w-auto sm:min-w-[120px] text-left sm:text-center">
                                         <div class="sm:hidden text-[11px] text-[#28277380] font-medium">Prix</div>
                                         @if ($isPhysical)
@@ -162,7 +162,7 @@
                                         <div class="sm:hidden text-[11px] text-[#28277380] font-medium">Total</div>
                                         {{ $formatMoney($item['total'] ?? 0) }} fcfa
                                     </div>
-                                    <div class="col-span-1 sm:col-auto sm:w-12 flex justify-center">
+                                    <div class="col-span-1 sm:col-auto sm:w-12 flex justify-center mr-10 mt-3">
                                         <button type="button" wire:click="remove('{{ $rowId }}')" class="text-[#282773] hover:text-[#E25C5C]" aria-label="Supprimer">
                                             <svg width="25" height="25" viewBox="0 0 25 25" fill="none" aria-hidden="true">
                                                 <path d="M10.4167 15.625L10.4167 12.5" stroke="#282773" stroke-width="2" stroke-linecap="round"/>
