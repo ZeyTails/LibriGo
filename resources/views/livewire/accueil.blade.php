@@ -7,7 +7,7 @@
         }
     }
 @endphp
-<div class="-mt-10">
+<div class="-mt-10 home-desktop-compact">
 <section class="relative w-full" style="height:520px">
     <img src="{{ asset('storage/img/hero.jpg') }}" alt="" aria-hidden="true" role="presentation"
         class="absolute inset-0 w-full h-full object-cover" draggable="false" loading="eager" fetchpriority="high"
@@ -197,7 +197,7 @@
 </section>
 <!-- Filtres rapides -->
 <section class="bg-white">
-    <div class="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
+    <div class="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10 flex flex-col">
         <div
             class="grid grid-cols-2 sm:grid-cols-5 gap-y-8 sm:gap-y-0 md:divide-x md:divide-gray-200 text-[#282773]">
             @php
@@ -239,8 +239,103 @@
             @endforeach
         </div>
 
+        {{-- Section lectures a privilegier --}}
+        <div class="bg-[#F8F8F8] order-2 relative left-1/2 right-1/2 -mx-[50vw] w-screen priority-full-bleed">
+            <div class="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
+            <section class="pt-20">
+                <div class="flex items-center justify-around md:justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-[8px] h-[20px] bg-[#419ED1]"></span>
+                        <h3 class="text-[#282773] text-[18px] md:text-[20px] font-semibold tracking-wide uppercase">
+                            Lectures a <span class="text-[#419ED1]">privilegier</span>
+                        </h3>
+                    </div>
+                </div>
+                <div class="w-full h-px bg-[#dcdbe7] mt-[10px]"></div>
+            </section>
+            @if(isset($priorityReads) && $priorityReads->count() > 0)
+                <div class="mt-10">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
+                        @foreach($priorityReads as $rec)
+                            @php
+                                $recPrice = optional($rec->digital)->licence === \App\Enums\LicenceEnum::NoDRM
+                                    ? 0
+                                    : ($rec->discount_price ?? $rec->price);
+                                $recSlug = $rec->slug ?? \Illuminate\Support\Str::slug($rec->title);
+                                $recUrl = route('books.show', ['book' => $rec->id, 'slug' => $recSlug]);
+
+                                $recCover = $rec->cover ?? null;
+                                if ($recCover) {
+                                    if (\Illuminate\Support\Str::startsWith($recCover, ['http://', 'https://'])) {
+                                        // keep
+                                    } elseif (\Illuminate\Support\Str::startsWith($recCover, ['/', 'storage/'])) {
+                                        $recCover = asset(ltrim($recCover, '/'));
+                                    } else {
+                                        $recCover = asset('storage/' . $recCover);
+                                    }
+                                }
+                                $recType = in_array(strtolower((string) $rec->edition_type), ['physique', 'physical', 'papier']) ? 'physical' : 'digital';
+                                $recDefaultDays = $recType === 'physical' ? 3 : 0;
+                                $recInCart = !empty($cartLookup["{$recType}-{$rec->id}"]);
+                                $recIsFree = (int) $recPrice === 0;
+                                $recReaderUrl = null;
+                                if ($recIsFree && $recType === 'digital' && $rec->digital && !empty($rec->digital->file_path) && \Illuminate\Support\Facades\Route::has('books.reader')) {
+                                    $recReaderUrl = route('books.reader', ['book' => $rec->id]);
+                                }
+                                $recReaderLink = $recReaderUrl ?? $recUrl;
+                            @endphp
+                            <article class="mx-auto w-full max-w-[260px]">
+                                <div class="relative mx-auto w-[170px] h-[250px] overflow-hidden bg-gray-100">
+                                    <a href="{{ $recUrl }}" wire:navigate class="block w-full h-full">
+                                        @if (!empty($recCover))
+                                            <img src="{{ $recCover }}" alt="Couverture de {{ $rec->title }}" class="w-full h-full object-cover" loading="lazy">
+                                        @endif
+                                    </a>
+                                    @if (!$recIsFree)
+                                        <button type="button" data-cart-book-id="{{ $rec->id }}" data-cart-type="{{ $recType }}" data-cart-days="{{ $recDefaultDays }}"
+                                           data-cart-in="{{ $recInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
+                                           class="js-add-to-cart absolute right-0 bottom-0 inline-flex items-center justify-center w-10 h-10 bg-[#419ED1] text-white hover:bg-[#2f89bb]">
+                                            <span class="sr-only" data-cart-label>{{ $recInCart ? 'Retirer du panier' : 'Ajouter au panier' }}</span>
+                                            <x-icon.cart class="w-5 h-5" />
+                                        </button>
+                                    @endif
+                                </div>
+                                <div class="mt-6 text-center">
+                                    <a href="{{ $recUrl }}" wire:navigate class="text-[#282773] font-semibold text-[16px] sm:text-[18px] leading-6 line-clamp-2">
+                                        {{ $rec->title }}
+                                    </a>
+                                    <div class="mt-3 text-[16px] text-[#282773B3]">{{ $rec->author }}</div>
+                                    <div class="mt-2 text-[14px] text-[#282773B3]">
+                                        <x-heroicon-s-star class="inline w-3.5 h-3.5 text-[#282773]" />
+                                        {{ number_format((float) ($rec->avg_rating ?? 0), 1, ',', ' ') }} | {{ optional($rec->publication_date)->format('Y') }} | {{ $rec->genre->name ?? 'Livre' }}
+                                    </div>
+                                    <div class="mt-4 flex items-center justify-center gap-3">
+                                        <span class="text-[#419ED1] font-bold text-[20px]">
+                                            @if ((int) $recPrice === 0)
+                                                Gratuit
+                                            @else
+                                                {{ number_format((int) $recPrice, 0, ',', ' ') }} fcfa
+                                            @endif
+                                        </span>
+                                        <a href="{{ $recReaderLink }}" wire:navigate class="text-[#419ED1] text-[15px] hover:underline">| Détails</a>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                    <div class="mt-14 flex justify-center">
+                        <a href="{{ route('catalogue') }}" wire:navigate
+                            class="inline-flex items-center justify-center px-6 py-3  bg-[#FEC954] text-white text-[15px] sm:text-[16px] font-semibold hover:bg-[#f3b839]">
+                            Voir plus
+                        </a>
+                    </div>
+                </div>
+            @endif
+            </div>
+        </div>
+
         {{-- Section les tendances du moment --}}
-        <div class="bg-white ">
+        <div class="bg-white order-1">
             <section class="pt-20">
                 <div class="flex items-center justify-around md:justify-between">
                     <div class="flex items-center gap-2">
@@ -628,6 +723,35 @@
 
     #heroSlider img.hs-fade-in {
         animation: hs-fade 2500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Dezoom global de la page d'accueil sur desktop */
+    @media (min-width: 1280px) {
+        .home-desktop-compact {
+            zoom: 0.90;
+        }
+    }
+
+    @media (min-width: 1280px) {
+        @supports not (zoom: 1) {
+            .home-desktop-compact {
+                transform: scale(0.90);
+                transform-origin: top center;
+                width: calc(100% / 0.90);
+            }
+        }
+    }
+
+    /* Conserver le fond "Lectures a privilegier" en pleine largeur malgre le zoom global */
+    @media (min-width: 1280px) {
+        .home-desktop-compact .priority-full-bleed {
+            width: calc(100vw / 0.90) !important;
+            margin-left: calc(-50vw / 0.90) !important;
+            margin-right: calc(-50vw / 0.90) !important;
+            left: calc(50% / 0.90) !important;
+            right: calc(50% / 0.90) !important;
+            max-width: none !important;
+        }
     }
 
     @keyframes hs-dot-pop {

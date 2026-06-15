@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PhysicalBook;
 use App\Services\CartService;
+use App\Services\CouponService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
@@ -23,6 +24,7 @@ class CartPage extends Component
     public string $paymentMethod = 'wave';
     public string $phonePrefix = '';
     public string $phoneNumber = '';
+    public string $couponCode = '';
     public int $step = 1;
     public array $recommendationIds = [];
     public string $recommendationsKey = '';
@@ -38,6 +40,7 @@ class CartPage extends Component
     {
         $this->cart = $cartService->get();
         $this->paymentMethod = $this->normalizePaymentMethod($this->cart['payment_method'] ?? 'wave');
+        $this->couponCode = (string) ($this->cart['coupon']['code'] ?? '');
         $this->setDefaultPrefix($this->paymentMethod);
         $this->step = $this->resolveStep((int) request()->query('step', 1));
         $this->recommendationsKey = $this->cartSignature();
@@ -95,10 +98,13 @@ class CartPage extends Component
     {
         $cart = app(CartService::class)->remove($rowId);
         $this->cart = $cart;
-        if (empty($cart['items']) && $this->step >= 2) {
-            $this->redirect(url()->current());
+
+        if (empty($cart['items'])) {
+            $this->step = 1;
+            $this->dispatch('cart-updated');
             return;
         }
+
         $this->step = $this->resolveStep($this->step);
         $this->dispatch('cart-updated');
     }
@@ -107,10 +113,37 @@ class CartPage extends Component
     {
         $cart = app(CartService::class)->get();
         $this->cart = $cart;
+        $this->couponCode = (string) ($cart['coupon']['code'] ?? '');
         $this->paymentMethod = $this->normalizePaymentMethod($cart['payment_method'] ?? $this->paymentMethod);
         $this->setDefaultPrefix($this->paymentMethod);
         $this->step = $this->resolveStep($this->step);
         $this->maybeRefreshRecommendations();
+    }
+
+    public function applyCoupon(): void
+    {
+        $code = strtoupper(trim($this->couponCode));
+        if ($code === '') {
+            $this->addError('couponCode', 'Veuillez saisir un code promo.');
+            return;
+        }
+
+        try {
+            $this->cart = app(CartService::class)->applyCoupon($code);
+            $this->couponCode = (string) ($this->cart['coupon']['code'] ?? $code);
+            $this->resetErrorBag('couponCode');
+            $this->dispatch('cart-updated');
+        } catch (\RuntimeException $e) {
+            $this->addError('couponCode', $e->getMessage());
+        }
+    }
+
+    public function removeCoupon(): void
+    {
+        $this->cart = app(CartService::class)->removeCoupon();
+        $this->couponCode = '';
+        $this->resetErrorBag('couponCode');
+        $this->dispatch('cart-updated');
     }
 
     public function render()
@@ -166,13 +199,18 @@ class CartPage extends Component
                     'payment_method' => $method,
                     'phone_prefix' => $needsPhone ? $this->phonePrefix : null,
                     'phone_number' => $needsPhone ? $this->phoneNumber : null,
+                    'coupon_id' => $cart['coupon']['id'] ?? null,
+                    'coupon_code' => $cart['coupon']['code'] ?? null,
                     'subtotal' => (float) ($cart['totals']['subtotal'] ?? 0),
+                    'coupon_discount' => (float) ($cart['totals']['discount'] ?? 0),
                     'fee' => (float) ($cart['totals']['fee'] ?? 0),
                     'grand_total' => (float) ($cart['totals']['grand_total'] ?? 0),
                     'fee_rate' => (float) ($cart['totals']['fee_rate'] ?? 0),
                     'currency' => 'XOF',
                     'placed_at' => now(),
                 ]);
+
+                app(CouponService::class)->consumeForOrder($order, $cart, Auth::id());
 
                 foreach ($cart['items'] as $item) {
                     if (($item['type'] ?? '') === 'physical' && !empty($item['book_id'])) {

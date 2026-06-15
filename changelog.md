@@ -1,3 +1,29 @@
+## [0.1.9] - 02-03-2026
+
+### Ajouté
+
+* **Coupons et suivi de consultation**
+
+  * `app/Models/Coupon.php`, `app/Models/CouponUsage.php`, `app/Services/CouponService.php`, `app/Models/BookView.php`, `database/migrations/2026_05_05_000100_create_coupons_table.php`, `database/migrations/2026_05_05_000101_create_coupon_usages_table.php`, `database/migrations/2026_05_05_000102_add_coupon_columns_to_orders_table.php`, `database/migrations/2026_05_05_000103_create_book_views_table.php` — gestion des coupons, utilisation des remises et suivi des vues de livres.
+
+* **Pages institutionnelles**
+
+  * `resources/views/about.blade.php`, `resources/views/faq.blade.php`, `resources/views/settings/index.blade.php` — pages a propos, FAQ et parametres.
+
+* **Iconographie et ressources UI**
+
+  * `resources/views/components/icon/cart.blade.php`, `resources/views/components/icon/search.blade.php`, `resources/views/components/icon/user.blade.php` — icones reutilisables pour navigation et actions.
+
+### Modifie
+
+* **Accueil, catalogue et panier**
+
+  * `app/Http/Controllers/BookController.php`, `app/Livewire/Accueil.php`, `app/Livewire/CartPage.php`, `resources/views/catalogue.blade.php`, `resources/views/livewire/accueil.blade.php`, `resources/views/livewire/cart-page.blade.php`, `resources/views/livewire/cart-badge.blade.php` — integration des coupons, ajustements du panier et enrichissement des vues.
+
+* **Navigation et build**
+
+  * `resources/js/app.js`, `resources/views/layouts/cart-navigation.blade.php`, `resources/views/layouts/dashboard-navigation.blade.php`, `resources/views/layouts/footer.blade.php`, `resources/views/layouts/navigation.blade.php`, `routes/web.php`, `vite.config.js` — navigation mise a jour et ajustements de bundling.
+
 ## [0.1.8] - 08-01-2026
 
 ### Ajouté

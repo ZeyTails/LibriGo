@@ -15,6 +15,7 @@
         {{-- Helper pour formater les montants --}}
         @php
             $formatMoney = fn($v) => number_format((float) $v, 0, ',', ' ');
+            $hasItems = !empty($cart['items']);
             $cartLookup = [];
             foreach (($cart['items'] ?? []) as $row) {
                 $key = (($row['type'] ?? '') . '-' . ($row['book_id'] ?? '')) ?? null;
@@ -25,8 +26,8 @@
         @endphp
 
         {{-- Cas panier vide --}}
-        @if (empty($cart['items']) && $step !== 3)
-            <div class="bg-white rounded-2xl shadow-sm border p-8 text-center text-[#282773] mt-2">
+        @if (!$hasItems && $step !== 3)
+            <div wire:key="cart-state-empty" class="bg-white rounded-2xl shadow-sm border p-8 text-center text-[#282773] mt-2">
                 <p class="text-[16px] sm:text-[18px] font-medium">Votre panier est vide pour l’instant.</p>
                 <p class="mt-2 text-[13px] sm:text-[14px] text-[#28277399]">Ajoutez des livres pour retrouver ici vos locations et achats.</p>
                 <a href="{{ route('catalogue') }}" wire:navigate class="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#419ED1] text-white font-medium hover:bg-[#2f89bb]">
@@ -35,6 +36,7 @@
             </div>
         @else
             {{-- Cas panier rempli --}}
+            <div wire:key="cart-state-filled">
             <div x-show="currentStep === 1" x-transition:enter="transition ease-out duration-300"
                 x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
                 x-transition:leave="transition ease-in duration-200"
@@ -191,6 +193,12 @@
                             <span>{{ $cart['count'] }} livre{{ $cart['count'] > 1 ? 's' : '' }}</span>
                             <span class="font-medium">{{ $formatMoney($cart['totals']['subtotal'] ?? 0) }} fcfa</span>
                         </div>
+                        @if (($cart['totals']['discount'] ?? 0) > 0)
+                            <div class="flex items-center justify-between">
+                                <span class="text-[#282773B3]">Réduction</span>
+                                <span class="font-semibold text-[#282773]">-{{ $formatMoney($cart['totals']['discount'] ?? 0) }} fcfa</span>
+                            </div>
+                        @endif
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2 text-[#282773B3]">
                                 <span>Frais de transaction</span>
@@ -235,10 +243,21 @@
                                 style="display: none;"
                             >
                                 <p class="text-[13px] sm:text-[14px] text-[#5A5C79]">Saisissez votre code promotionnel pour appliquer la remise.</p>
-                                <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-                                    <input type="text" placeholder="Ex: LIBRIGO2026" class="w-full sm:max-w-[240px] rounded-xl border border-[#D5D8EA] bg-[#F9FAFD] px-4 py-3 text-[14px] sm:text-[15px] focus:border-[#419ED1] focus:outline-none focus:ring-2 focus:ring-[#419ED1]/40">
-                                    <button type="button" class="rounded-xl bg-[#419ED1] px-6 py-3 text-[14px] sm:text-[15px] font-semibold text-white shadow-sm hover:bg-[#2f89bb]">Appliquer</button>
-                                </div>
+                                <form wire:submit.prevent="applyCoupon" class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                                    <input type="text" wire:model.defer="couponCode" placeholder="Ex: LIBRIGO2026" class="w-full sm:max-w-[240px] rounded-xl border border-[#D5D8EA] bg-[#F9FAFD] px-4 py-3 text-[14px] sm:text-[15px] focus:border-[#419ED1] focus:outline-none focus:ring-2 focus:ring-[#419ED1]/40">
+                                    <button type="submit" class="rounded-xl bg-[#419ED1] px-6 py-3 text-[14px] sm:text-[15px] font-semibold text-white shadow-sm hover:bg-[#2f89bb]">Appliquer</button>
+                                </form>
+                                @error('couponCode')
+                                    <p class="mt-2 text-[12px] text-red-600">{{ $message }}</p>
+                                @enderror
+                                @if (!empty($cart['coupon']['code']))
+                                    <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#CFE2F3] bg-[#F3F9FF] px-3 py-2 text-[13px]">
+                                        <span class="text-[#03043A]">Coupon appliqué <strong>{{ $cart['coupon']['code'] }}</strong></span>
+                                        <button type="button" wire:click="removeCoupon" class="text-[#03043AB3] hover:text-[#03043A]">
+                                            Retirer
+                                        </button>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -263,7 +282,7 @@
                         return /^[0-9]{2,3}$/.test(this.phonePrefix || '') && /^[0-9]{8}$/.test(this.phoneNumber || '');
                     },
                     canPay() {
-                        return {{ empty($cart['items']) ? 'false' : 'true' }} && (this.method === 'physical' || this.validPhone());
+                        return {{ $hasItems ? 'true' : 'false' }} && (this.method === 'physical' || this.validPhone());
                     }
                 }">
                     <div class="mt-6 grid gap-6 xl:gap-10 lg:grid-cols-[minmax(0,1fr)_430px]">
@@ -530,6 +549,12 @@
                                     <span>{{ $cart['count'] }} livre{{ $cart['count'] > 1 ? 's' : '' }}</span>
                                     <span class="font-medium">{{ $formatMoney($cart['totals']['subtotal'] ?? 0) }} fcfa</span>
                                 </div>
+                                @if (($cart['totals']['discount'] ?? 0) > 0)
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[#282773B3]">Réduction</span>
+                                        <span class="font-semibold text-[#282773]">-{{ $formatMoney($cart['totals']['discount'] ?? 0) }} fcfa</span>
+                                    </div>
+                                @endif
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2 text-[#282773B3]">
                                         <span>Frais de transaction</span>
@@ -570,9 +595,10 @@
                         </div>
                     </div>
                 </section>
+            </div>
             @endif
 
-        @if ($step === 1 && isset($recommendations) && $recommendations->count() > 0)
+        @if ($step === 1 && $hasItems && isset($recommendations) && $recommendations->count() > 0)
             <section class="mt-12 bg-white rounded-2xl shadow-sm px-5 sm:px-8 py-8">
                 <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div class="flex items-center gap-3">
@@ -904,6 +930,12 @@
                                             <span>Sous-total</span>
                                             <span class="font-medium">{{ $formatMoney($order?->subtotal ?? ($cart['totals']['subtotal'] ?? 0)) }} fcfa</span>
                                         </div>
+                                        @if (($order?->coupon_discount ?? ($cart['totals']['discount'] ?? 0)) > 0)
+                                            <div class="flex items-center justify-between">
+                                                <span>Réduction</span>
+                                                <span class="font-medium">-{{ $formatMoney($order?->coupon_discount ?? ($cart['totals']['discount'] ?? 0)) }} fcfa</span>
+                                            </div>
+                                        @endif
                                         <div class="flex items-center justify-between">
                                             <span>Frais de transaction</span>
                                             <span class="font-medium">{{ $formatMoney($order?->fee ?? ($cart['totals']['fee'] ?? 0)) }} fcfa</span>

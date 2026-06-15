@@ -20,6 +20,8 @@ Route::get('/', \App\Livewire\Accueil::class)->name('accueil');
 Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue');
 Route::get('/autocomplete/authors', [CatalogueController::class, 'authorsAutocomplete'])->name('authors.autocomplete');
 Route::view('/panier', 'cart.index')->name('cart.index');
+Route::view('/faq', 'faq')->name('faq');
+Route::view('/a-propos', 'about')->name('about');
 Route::post('/cart/add', [CartController::class, 'store'])->name('cart.add');
 Route::delete('/cart/remove', [CartController::class, 'destroy'])->name('cart.remove');
 
@@ -45,6 +47,9 @@ Route::get('/dashboard', DashboardController::class)
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/parametres', [ProfileController::class, 'settings'])->name('settings.edit');
+    Route::patch('/parametres/media', [ProfileController::class, 'updateMedia'])->name('settings.media.update');
+    Route::delete('/parametres/sessions/{sessionId}', [ProfileController::class, 'destroySession'])->name('settings.sessions.destroy');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
