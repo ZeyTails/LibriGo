@@ -12,6 +12,7 @@ use App\Http\Controllers\BookAccessController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LoanRenewalRequestController;
 use App\Http\Controllers\PedagogicalResourceController;
 use App\Http\Controllers\ReadingProgressController;
 use App\Mail\TestMail;
@@ -60,6 +61,9 @@ Route::middleware('auth')->group(function () {
 
     // Mes prêts
     Route::get('/mes-prets', \App\Livewire\LoansIndex::class)->name('loans.index');
+    Route::post('/mes-prets/prolongations', [LoanRenewalRequestController::class, 'store'])
+        ->middleware('verified')
+        ->name('loans.renewal-requests.store');
     Route::get('/mes-ebooks', \App\Livewire\EbooksIndex::class)->name('ebooks.index');
     Route::get('/mes-ebooks/supports-pedagogiques/creer', \App\Livewire\PedagogicalResourceCreate::class)->name('pedagogical-resources.create');
     Route::get('/mes-ebooks/supports-pedagogiques/{resource}/modifier', \App\Livewire\PedagogicalResourceEdit::class)->name('pedagogical-resources.edit');

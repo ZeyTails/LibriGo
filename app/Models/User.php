@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Filament\Models\Contracts\HasName;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable implements MustVerifyEmail // Active la vérification par email
+class User extends Authenticatable implements FilamentUser, HasName, MustVerifyEmail // Active la vérification par email
 {
     use HasFactory, Notifiable;
 
@@ -87,6 +90,17 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
         return ucfirst($this->first_name) . ' ' . ucfirst($this->last_name);
     }
 
+    public function getFilamentName(): string
+    {
+        $fullName = trim((string) $this->full_name);
+
+        if ($fullName !== '') {
+            return $fullName;
+        }
+
+        return (string) ($this->username ?: $this->email);
+    }
+
     /**
      * Role check helpers
      */
@@ -110,6 +124,13 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
         return $this->role === 'Moderator';
     }
 
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin'
+            && $this->isAdmin()
+            && $this->hasVerifiedEmail();
+    }
+
     public function reviews()
     {
         return $this->hasMany(\App\Models\BookReview::class);
@@ -131,6 +152,16 @@ class User extends Authenticatable implements MustVerifyEmail // Active la véri
     public function pedagogicalResources()
     {
         return $this->hasMany(PedagogicalResource::class, 'uploaded_by_user_id');
+    }
+
+    public function loanRenewalRequests()
+    {
+        return $this->hasMany(LoanRenewalRequest::class);
+    }
+
+    public function reviewedLoanRenewalRequests()
+    {
+        return $this->hasMany(LoanRenewalRequest::class, 'reviewed_by_user_id');
     }
 
     /**

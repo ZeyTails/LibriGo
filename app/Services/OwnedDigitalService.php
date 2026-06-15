@@ -29,7 +29,7 @@ class OwnedDigitalService
                 ->where('type', 'digital')
                 ->whereHas('order', function ($q) use ($userId) {
                     $q->where('user_id', $userId)
-                        ->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                        ->withoutStatuses([OrderStatus::Cancelled, OrderStatus::Failed]);
                 })
                 ->pluck('book_id')
                 ->filter()

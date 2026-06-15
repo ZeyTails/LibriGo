@@ -1,0 +1,19 @@
+# Category
+
+```plantuml
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+
+class Category {
+  +id: bigint
+  +name: string
+}
+
+class Book
+class PedagogicalResource
+
+Category "1" <-- "0..*" Book : books
+Category "1" <-- "0..*" PedagogicalResource : pedagogicalResources
+@enduml
+```

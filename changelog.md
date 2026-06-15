@@ -1,3 +1,33 @@
+## [0.1.12] - 18-03-2026
+
+### Ajouté
+
+* **Administration Filament**
+
+  * `app/Filament/Resources/**`, `app/Providers/Filament/AdminPanelProvider.php` — panneau d'administration complet pour livres, avis, coupons, genres, prets, commandes, pedagogie et utilisateurs.
+
+* **Statuts metier**
+
+  * `app/Enums/LoanStatus.php`, `app/Enums/OrderStatus.php`, `app/Casts/LoanStatusCast.php`, `app/Casts/OrderStatusCast.php` — enums et casts pour fiabiliser les statuts de prets et commandes.
+
+* **Gouvernance & tests admin**
+
+  * `app/Policies/*.php`, `tests/Feature/Admin/AdminPolicyTest.php`, `tests/Feature/Admin/StatusNormalizationTest.php`, `tests/Unit/StatusEnumTest.php` — politiques d'acces admin et tests de regression associes.
+
+* **Documentation projet**
+
+  * `MANUEL_INSTALLATION.md`, `Manu_Inst.md`, `Manu_Inst.tex`, `docs/**`, `manu2.md` — documentation d'installation, diagrammes, SQL et cahiers projet.
+
+### Modifie
+
+* **Prets, commandes et dashboard**
+
+  * `app/Http/Controllers/DashboardController.php`, `app/Http/Controllers/LoanRenewalRequestController.php`, `app/Models/Loan.php`, `app/Models/Order.php`, `app/Models/User.php` — gestion des renouvellements, supervision et consolidation des donnees metier.
+
+* **Schema de donnees**
+
+  * `database/migrations/2026_05_06_000002_add_pedagogical_resource_foreign_key_to_pedagogical_list_items_table.php`, `database/migrations/2026_05_07_000000_normalize_legacy_status_values.php`, `database/migrations/2026_05_08_000000_create_loan_renewal_requests_table.php` — normalisation des statuts et finalisation des tables de renouvellement/pedagogie.
+
 ## [0.1.11] - 16-03-2026
 
 ### Ajouté

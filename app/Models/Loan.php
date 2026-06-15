@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\LoanStatusCast;
 use App\Enums\LoanStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,7 +35,7 @@ class Loan extends Model
     ];
 
     protected $casts = [
-        'status' => LoanStatus::class,
+        'status' => LoanStatusCast::class,
         'starts_at' => 'datetime',
         'pickup_at' => 'datetime',
         'due_at' => 'datetime',
@@ -65,5 +67,25 @@ class Loan extends Model
     public function review()
     {
         return $this->belongsTo(BookReview::class, 'review_id');
+    }
+
+    public function renewalRequests()
+    {
+        return $this->hasMany(LoanRenewalRequest::class)->latest();
+    }
+
+    public function scopeWithStatus(Builder $query, LoanStatus | string $status): Builder
+    {
+        return $query->whereIn('status', LoanStatus::databaseValues($status));
+    }
+
+    public function scopeWithStatuses(Builder $query, array $statuses): Builder
+    {
+        return $query->whereIn('status', LoanStatus::databaseValues($statuses));
+    }
+
+    public function scopeWithoutStatuses(Builder $query, array $statuses): Builder
+    {
+        return $query->whereNotIn('status', LoanStatus::databaseValues($statuses));
     }
 }

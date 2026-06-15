@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('pedagogical_list_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->foreignId('pedagogical_resource_id')->constrained()->onDelete('cascade');
+            $table->foreignId('pedagogical_resource_id')->index();
             $table->timestamps();
 
             $table->unique(['user_id', 'pedagogical_resource_id']);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\LoanStatus;
 use App\Models\Loan;
 use App\Models\OrderItem;
 use App\Models\ReadingProgress;
@@ -80,7 +81,7 @@ class DashboardController extends Controller
 
         // Prêts en cours (les plus récents)
         $loans = Loan::query()
-            ->with(['book', 'order.items'])
+            ->with(['book', 'order.items', 'renewalRequests'])
             ->where('user_id', $userId)
             ->whereNull('returned_at')
             ->orderByDesc('created_at')
@@ -94,6 +95,14 @@ class DashboardController extends Controller
                 if ($baseDate && $due) {
                     $daysLeft = (int) now()->startOfDay()->diffInDays($due->copy()->startOfDay(), false);
                 }
+                $latestRenewalRequest = $loan->renewalRequests->sortByDesc('created_at')->first();
+                $hasPendingRenewal = $loan->renewalRequests->contains(fn ($request) => $request->status === 'pending');
+                $loanStatus = LoanStatus::normalize($loan->status);
+                $canRequestRenewal = $daysLeft !== null
+                    && $daysLeft > 3
+                    && ! $hasPendingRenewal
+                    && in_array($loanStatus, [LoanStatus::Reserved, LoanStatus::Active], true);
+
                 return [
                     'id' => $loan->id,
                     'book_title' => $loan->book?->title ?? '—',
@@ -104,6 +113,18 @@ class DashboardController extends Controller
                     'days_left' => $daysLeft,
                     'status' => $loan->status?->value ?? null,
                     'order_id' => $loan->order_id,
+                    'due_at' => $loan->due_at,
+                    'can_request_renewal' => $canRequestRenewal,
+                    'renewal_request' => $latestRenewalRequest ? [
+                        'status' => $latestRenewalRequest->status,
+                        'label' => match ($latestRenewalRequest->status) {
+                            'approved' => 'Prolongation approuvee',
+                            'rejected' => 'Prolongation refusee',
+                            'cancelled' => 'Prolongation annulee',
+                            default => 'Demande en attente',
+                        },
+                        'requested_days' => $latestRenewalRequest->requested_days,
+                    ] : null,
                     'receipt' => $this->buildLoanReceipt($loan),
                 ];
             });

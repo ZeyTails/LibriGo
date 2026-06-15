@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('review_id')->nullable()->constrained('book_reviews')->nullOnDelete();
 
             // Emprunts uniquement physiques
-            $table->string('status', 24)->default('reserved'); // enum in model
+            $table->string('status', 24)->default('reserve'); // enum in model
 
             $table->timestamp('starts_at')->nullable();       // date d'emprunt
             $table->timestamp('pickup_at')->nullable();       // date de récupération/livraison

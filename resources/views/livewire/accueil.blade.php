@@ -37,7 +37,7 @@
             <p class="mt-3 text-lg sm:text-xl opacity-95">Parcourez notre catalogue et découvrez des pépites</p>
 
             <!-- Barre de recherche style "pill" -->
-            <form action="{{ route('catalogue') }}" method="GET" class="mt-6 sm:mt-8">
+            <form id="heroSearchForm" action="{{ route('catalogue') }}" method="GET" class="mt-6 sm:mt-8">
                 <div class="relative w-[min(92vw,720px)]">
                     <!-- Icône recherche (gauche) -->
                     <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-gray-500">
@@ -59,9 +59,7 @@
                     <!-- Mini menu filtres -->
                     <div id="heroFilterPanel"
                         class="absolute left-0 top-[calc(100%+10px)] z-50 w-full rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur shadow-2xl p-5 sm:p-6 opacity-0 scale-95 pointer-events-none transform origin-top transition duration-200 ease-out">
-                        <form id="heroFilterForm" action="{{ route('catalogue') }}" method="GET"
-                            class="space-y-6 sm:space-y-6">
-                            <input type="hidden" name="q" value="">
+                        <div id="heroFilterForm" class="space-y-6 sm:space-y-6">
 
                             {{-- Header --}}
                             <div class="flex items-start justify-between gap-4">
@@ -176,7 +174,7 @@
                                     </button>
                                 </div>
                             </div>
-                        </form>
+                        </div>
                     </div>
 
 
@@ -562,116 +560,6 @@
                 update();
             }, intervalMs);
         }
-    })();
-    // Mini menu filtres: ouverture/fermeture + soumission
-    (function () {
-        if (window.__heroFilterDelegated) return;
-        window.__heroFilterDelegated = true;
-
-        const get = () => {
-            const btn = document.getElementById('heroFilterBtn');
-            const panel = document.getElementById('heroFilterPanel');
-            const form = document.getElementById('heroFilterForm');
-            const search = document.getElementById('heroSearchInput');
-            return { btn, panel, form, search };
-        };
-        const open = () => {
-            const { btn, panel } = get();
-            if (!btn || !panel) return;
-            btn.setAttribute('aria-expanded', 'true');
-            panel.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
-            panel.classList.add('opacity-100', 'scale-100');
-        };
-        const close = () => {
-            const { btn, panel } = get();
-            if (!btn || !panel) return;
-            btn.setAttribute('aria-expanded', 'false');
-            panel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-            panel.classList.remove('opacity-100', 'scale-100');
-        };
-        const isOpen = () => {
-            const { btn } = get();
-            return !!btn && btn.getAttribute('aria-expanded') === 'true';
-        };
-        const sanitizeValue = (val) => val.replace(/\D+/g, '');
-
-        // Délégation clics (toggle, close, reset, outside)
-        document.addEventListener('click', (e) => {
-            const t = e.target;
-            const { btn, panel, form, search } = get();
-            if (!btn || !panel) return;
-
-            if (t.closest && t.closest('#heroFilterBtn')) {
-                e.preventDefault();
-                isOpen() ? close() : open();
-                return;
-            }
-            if (t.closest && t.closest('#heroFilterClose')) {
-                e.preventDefault();
-                close();
-                return;
-            }
-            if (t.closest && t.closest('#heroFilterReset')) {
-                e.preventDefault();
-                if (form) form.reset();
-                const hiddenQ = form ? form.querySelector('input[name="q"]') : null;
-                if (hiddenQ) hiddenQ.value = '';
-                if (search) search.value = '';
-                return;
-            }
-            if (isOpen() && !panel.contains(t) && !btn.contains(t)) {
-                close();
-            }
-        }, true);
-
-        // Escape pour fermer
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && isOpen()) close();
-        });
-
-        // Forcer numérique sur prix (délégation)
-        document.addEventListener('input', (e) => {
-            const el = e.target;
-            if (!(el instanceof HTMLInputElement)) return;
-            if (el.id === 'price_min' || el.id === 'price_max') {
-                el.value = sanitizeValue(el.value);
-            }
-        });
-        document.addEventListener('keydown', (e) => {
-            const el = e.target;
-            if (!(el instanceof HTMLInputElement)) return;
-            if (el.id === 'price_min' || el.id === 'price_max') {
-                const allowed = ['Backspace','Delete','ArrowLeft','ArrowRight','Tab'];
-                if (allowed.includes(e.key)) return;
-                if (!/^[0-9]$/.test(e.key)) e.preventDefault();
-            }
-        });
-
-        // Soumission du formulaire (recherche incluse)
-        document.addEventListener('submit', (e) => {
-            const { form, search } = get();
-            if (!form || e.target !== form) return;
-            e.preventDefault();
-            const hiddenQ = form.querySelector('input[name="q"]');
-            if (hiddenQ) hiddenQ.value = (search?.value || '').trim();
-            const fd = new FormData(form);
-            const params = new URLSearchParams(fd);
-            const url = form.action + (params.toString() ? ('?' + params.toString()) : '');
-            if (window.Livewire && typeof window.Livewire.navigate === 'function') {
-                window.Livewire.navigate(url);
-            } else {
-                window.location.assign(url);
-            }
-            close();
-        });
-
-        // Fermer sur navigation livewire et au retour BFCache
-        document.addEventListener('livewire:navigated', close);
-        document.addEventListener('livewire:navigating', close);
-        window.addEventListener('pageshow', () => close());
-
-        // Etat initial fermé
-        close();
     })();
 </script>
 <style>

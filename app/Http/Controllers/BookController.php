@@ -132,7 +132,7 @@ class BookController extends Controller
                 ->where('book_id', $book->id)
                 ->where('type', 'physical')
                 ->whereHas('order', function ($query) {
-                    $query->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                    $query->withoutStatuses([OrderStatus::Cancelled, OrderStatus::Failed]);
                 })
                 ->count();
         }
@@ -173,7 +173,7 @@ class BookController extends Controller
                     ->where('type', 'digital')
                     ->whereHas('order', function ($query) use ($request) {
                         $query->where('user_id', $request->user()->id)
-                            ->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                            ->withoutStatuses([OrderStatus::Cancelled, OrderStatus::Failed]);
                     })
                     ->exists();
             }
@@ -226,7 +226,7 @@ class BookController extends Controller
                     ->where('type', 'digital')
                     ->whereHas('order', function ($query) use ($request) {
                         $query->where('user_id', $request->user()->id)
-                            ->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Failed]);
+                            ->withoutStatuses([OrderStatus::Cancelled, OrderStatus::Failed]);
                     })
                     ->exists();
             }
