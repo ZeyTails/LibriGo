@@ -1,3 +1,29 @@
+## [0.1.11] - 16-03-2026
+
+### Ajouté
+
+* **Alertes et notifications**
+
+  * `app/Http/Controllers/BookAvailabilityAlertController.php`, `app/Jobs/SendBookAvailabilityAlerts.php`, `app/Mail/BookAvailableMail.php`, `app/Notifications/LoanReminderNotification.php`, `routes/console.php` — alertes de disponibilite et rappels automatiques d'emprunt.
+
+* **Ressources pedagogiques**
+
+  * `app/Http/Controllers/PedagogicalResourceController.php`, `app/Livewire/PedagogicalResourceCreate.php`, `app/Livewire/PedagogicalResourceEdit.php`, `app/Models/PedagogicalResource.php`, `app/Models/PedagogicalResourceAttachment.php` — creation, edition et consultation de ressources pedagogiques.
+
+* **Nouvelles donnees et vues utilisateur**
+
+  * `app/Livewire/EbooksIndex.php`, `resources/views/ebooks/index.blade.php`, `resources/views/community/index.blade.php`, `resources/views/pedagogical-resources/*.blade.php` — bibliotheque d'ebooks, espace communaute et vues pedagogiques dediees.
+
+### Modifie
+
+* **Catalogue, dashboard et profil**
+
+  * `app/Http/Controllers/CatalogueController.php`, `app/Http/Controllers/DashboardController.php`, `app/Http/Controllers/ProfileController.php`, `resources/views/catalogue.blade.php`, `resources/views/dashboard.blade.php`, `resources/views/settings/index.blade.php` — enrichissement des parcours, filtres et informations contextuelles.
+
+* **Donnees et migrations associees**
+
+  * `database/migrations/2026_03_13_120000_create_book_availability_alerts_table.php`, `database/migrations/2026_03_13_130000_create_notifications_table.php`, `database/migrations/2026_03_13_130100_add_reminder_timestamps_to_loans_table.php`, `database/migrations/2026_05_06_000000_create_pedagogical_resources_table.php`, `database/migrations/2026_05_06_000001_create_pedagogical_resource_attachments_table.php` — support base de donnees pour alertes, notifications et pedagogie.
+
 ## [0.1.10] - 13-03-2026
 
 ### Ajouté

@@ -884,15 +884,16 @@
 
                         {{-- Écran de succès --}}
                         <div x-show="done" x-transition
-                            class="bg-white text-[#0E0F2C] rounded-[20px] shadow-[0_18px_50px_rgba(0,0,0,0.18)] p-6 sm:p-8 w-full max-w-xl space-y-4">
-                            <div class="mx-auto w-16 h-16 rounded-full bg-[#E8F6EE] text-[#2F8F4E] flex items-center justify-center">
+                            :class="showReceipt ? 'max-w-6xl' : 'max-w-xl'"
+                            class="bg-white text-[#0E0F2C] rounded-[20px] shadow-[0_18px_50px_rgba(0,0,0,0.18)] p-6 sm:p-8 w-full space-y-4 transition-all duration-300">
+                            <div class="receipt-print-hide mx-auto w-16 h-16 rounded-full bg-[#E8F6EE] text-[#2F8F4E] flex items-center justify-center">
                                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M5 12l4 4L19 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
                             </div>
-                            <h2 class="text-[18px] sm:text-[20px] font-semibold text-center"
+                            <h2 class="receipt-print-hide text-[18px] sm:text-[20px] font-semibold text-center"
                                 x-text="isPhysical() ? 'Demande prise en compte' : 'Paiement effectué avec succès'"></h2>
-                            <p class="text-[13px] sm:text-[14px] text-[#4B4C63] text-center"
+                            <p class="receipt-print-hide text-[13px] sm:text-[14px] text-[#4B4C63] text-center"
                                 x-text="isPhysical()
                                     ? 'Votre demande a bien été prise en compte. Vous recevrez les prochaines instructions en agence.'
                                     : 'Votre achat a bien été enregistré.'">
@@ -900,7 +901,7 @@
                                     <span class="block mt-1 text-[#282773] font-medium">Référence : {{ $order->reference }}</span>
                                 @endif
                             </p>
-                            <div class="flex flex-col sm:flex-row sm:justify-center gap-3 sm:gap-4 mt-2">
+                            <div class="receipt-print-hide flex flex-col sm:flex-row sm:justify-center gap-3 sm:gap-4 mt-2">
                                 <button type="button" @click="showReceipt = !showReceipt"
                                     class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#419ED1] text-white text-[15px] sm:text-[16px] font-semibold hover:bg-[#2f89bb]">
                                     <span x-text="showReceipt ? 'Masquer le ticket' : 'Voir mon ticket / reçu'"></span>
@@ -911,39 +912,252 @@
                                 </a>
                             </div>
                             <div class="mt-4 text-left" x-show="showReceipt" x-transition>
-                                <div class="rounded-2xl border border-[#E7E9F3] p-5 sm:p-6">
-                                    <div class="flex items-center justify-between">
-                                        <div class="text-[#282773] font-semibold">Reçu de paiement</div>
-                                        <div class="text-[12px] text-[#94A3B8]">
-                                            {{ $order?->placed_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i') }}
-                                        </div>
-                                    </div>
-                                    <div class="mt-4 space-y-2 text-[14px] text-[#282773]">
-                                        <div class="flex items-center justify-between">
-                                            <span>Articles</span>
-                                            <span class="font-medium">
-                                                {{ $order?->items?->count() ?? ($cart['count'] ?? 0) }}
-                                                livre{{ ($order?->items?->count() ?? ($cart['count'] ?? 0)) > 1 ? 's' : '' }}
-                                            </span>
-                                        </div>
-                                        <div class="flex items-center justify-between">
-                                            <span>Sous-total</span>
-                                            <span class="font-medium">{{ $formatMoney($order?->subtotal ?? ($cart['totals']['subtotal'] ?? 0)) }} fcfa</span>
-                                        </div>
-                                        @if (($order?->coupon_discount ?? ($cart['totals']['discount'] ?? 0)) > 0)
-                                            <div class="flex items-center justify-between">
-                                                <span>Réduction</span>
-                                                <span class="font-medium">-{{ $formatMoney($order?->coupon_discount ?? ($cart['totals']['discount'] ?? 0)) }} fcfa</span>
+                                @php
+                                    $receiptUser = auth()->user();
+                                    $receiptItems = collect($order?->items ?? []);
+                                    $issuedAt = $order?->placed_at ?? now();
+                                    $receiptReference = $order?->reference ?? ('LOAN-' . now()->format('Ymd') . '-000000');
+                                    $hasPhysicalItems = $receiptItems->contains(fn($item) => ($item->type ?? null) === 'physical');
+                                    $hasDigitalItems = $receiptItems->contains(fn($item) => ($item->type ?? null) === 'digital');
+                                    $roleLabel = $receiptUser?->isTeacher() ? 'Professeur' : ($receiptUser?->isStudent() ? 'Etudiant' : 'Utilisateur');
+                                    $subscriptionLabel = $receiptUser?->isTeacher() ? 'Professeur' : 'Etudiant (par défaut)';
+                                    $paymentMethodLabel = match (strtolower((string) ($order?->payment_method ?? $paymentMethod ?? 'wave'))) {
+                                        'orange' => 'Orange Money',
+                                        'mtn' => 'MTN Money',
+                                        'moov' => 'Moov Money',
+                                        'physical' => 'Paiement en agence',
+                                        default => 'Wave',
+                                    };
+                                    $conditions = collect([
+                                        $hasPhysicalItems ? 'Maximum 3 prêts physiques simultanés avec le forfait ' . $roleLabel . '.' : null,
+                                        $hasPhysicalItems ? 'Les retards entraînent une pénalité de 200 FCFA / jour.' : null,
+                                        $hasDigitalItems ? 'Les ebooks achetés restent accessibles depuis votre bibliothèque sans limite de temps.' : null,
+                                    ])->filter()->values();
+                                    $qrSeed = md5($receiptReference . '|' . ($receiptUser?->email ?? 'guest@librigo.local'));
+                                    $qrCells = 21;
+                                @endphp
+
+                                <div class="receipt-shell rounded-[28px] bg-[#F4F5F8] p-3 sm:p-5 lg:p-6">
+                                    <div class="receipt-print-root overflow-hidden rounded-[28px] bg-white px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-10 shadow-[0_20px_45px_rgba(40,39,115,0.08)]">
+                                        <div class="flex flex-col gap-6 border-b border-[#D9DDEE] pb-6 sm:flex-row sm:items-start sm:justify-between">
+                                            <div class="flex items-center gap-3">
+                                                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E9F5FC] text-[#419ED1]">
+                                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                        <path d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h4.5A2.25 2.25 0 0 1 12.75 6.75V18a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 18V6.75Zm9 0A2.25 2.25 0 0 1 15 4.5h4.5a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 0 19.5 15.75H15A2.25 2.25 0 0 0 12.75 18V6.75Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="text-[28px] font-semibold leading-none tracking-[-0.03em] text-[#282773]">
+                                                        <span class="text-[#419ED1]">Libri</span><span>Go</span>
+                                                    </div>
+                                                    <div class="mt-1 text-[12px] text-[#7F86A8]">Bibliothèque et lecture numérique</div>
+                                                </div>
                                             </div>
-                                        @endif
-                                        <div class="flex items-center justify-between">
-                                            <span>Frais de transaction</span>
-                                            <span class="font-medium">{{ $formatMoney($order?->fee ?? ($cart['totals']['fee'] ?? 0)) }} fcfa</span>
+                                            <div class="text-left sm:text-right">
+                                                <h3 class="text-[26px] font-semibold tracking-[-0.03em] text-[#282773]">Reçu d’emprunt</h3>
+                                                <p class="mt-2 text-[14px] text-[#5F648A]">
+                                                    <span class="font-semibold text-[#282773]">#{{ $receiptReference }}</span>
+                                                    <span class="mx-2 text-[#B0B7D4]">|</span>
+                                                    Date d’émission: {{ $issuedAt->format('d/m/Y') }}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div class="h-px bg-[#EEF1F7] my-2"></div>
-                                        <div class="flex items-center justify-between font-semibold">
-                                            <span>Total</span>
-                                            <span>{{ $formatMoney($order?->grand_total ?? ($cart['totals']['grand_total'] ?? 0)) }} fcfa</span>
+
+                                        <div class="grid gap-6 border-b border-[#D9DDEE] py-6 lg:grid-cols-[minmax(0,1fr)_124px]">
+                                            <div class="rounded-[20px] border border-[#DCE6F2] bg-[#FBFCFF] p-5">
+                                                <div class="grid gap-3 text-[15px] text-[#3F456A]">
+                                                    <div class="flex items-start gap-3">
+                                                        <span class="mt-0.5 text-[#419ED1]">
+                                                            <x-heroicon-s-user class="h-5 w-5" />
+                                                        </span>
+                                                        <p><span class="font-semibold text-[#282773]">Nom :</span> {{ $receiptUser?->full_name ?? 'Client LibriGo' }}</p>
+                                                    </div>
+                                                    <div class="flex items-start gap-3">
+                                                        <span class="mt-0.5 text-[#419ED1]">
+                                                            <x-heroicon-s-envelope class="h-5 w-5" />
+                                                        </span>
+                                                        <p><span class="font-semibold text-[#282773]">Email :</span> {{ $receiptUser?->email ?? 'Non renseigné' }}</p>
+                                                    </div>
+                                                    <div class="flex items-start gap-3">
+                                                        <span class="mt-0.5 text-[#419ED1]">
+                                                            <x-heroicon-s-academic-cap class="h-5 w-5" />
+                                                        </span>
+                                                        <p><span class="font-semibold text-[#282773]">Abonnement :</span> {{ $subscriptionLabel }}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mx-auto flex h-[124px] w-[124px] items-center justify-center rounded-[20px] border border-[#DCE6F2] bg-white p-3">
+                                                <svg viewBox="0 0 126 126" class="h-full w-full" aria-hidden="true">
+                                                    <rect width="126" height="126" fill="white"/>
+                                                    @for ($row = 0; $row < $qrCells; $row++)
+                                                        @for ($col = 0; $col < $qrCells; $col++)
+                                                            @php
+                                                                $isFinder = ($row < 7 && $col < 7)
+                                                                    || ($row < 7 && $col >= $qrCells - 7)
+                                                                    || ($row >= $qrCells - 7 && $col < 7);
+                                                                $isFinderBorder = ($row === 0 || $row === 6 || $col === 0 || $col === 6);
+                                                                $isFinderCore = $row >= 2 && $row <= 4 && $col >= 2 && $col <= 4;
+                                                                $finderTopRight = $row < 7 && $col >= $qrCells - 7;
+                                                                $finderBottomLeft = $row >= $qrCells - 7 && $col < 7;
+                                                                if ($finderTopRight) {
+                                                                    $localRow = $row;
+                                                                    $localCol = $col - ($qrCells - 7);
+                                                                    $isFinderBorder = ($localRow === 0 || $localRow === 6 || $localCol === 0 || $localCol === 6);
+                                                                    $isFinderCore = $localRow >= 2 && $localRow <= 4 && $localCol >= 2 && $localCol <= 4;
+                                                                }
+                                                                if ($finderBottomLeft) {
+                                                                    $localRow = $row - ($qrCells - 7);
+                                                                    $localCol = $col;
+                                                                    $isFinderBorder = ($localRow === 0 || $localRow === 6 || $localCol === 0 || $localCol === 6);
+                                                                    $isFinderCore = $localRow >= 2 && $localRow <= 4 && $localCol >= 2 && $localCol <= 4;
+                                                                }
+                                                                $draw = false;
+                                                                if ($isFinder) {
+                                                                    $draw = $isFinderBorder || $isFinderCore;
+                                                                } else {
+                                                                    $index = ($row * $qrCells + $col) % strlen($qrSeed);
+                                                                    $draw = hexdec($qrSeed[$index]) % 2 === 0;
+                                                                }
+                                                            @endphp
+                                                            @if ($draw)
+                                                                <rect x="{{ 6 + ($col * 5) }}" y="{{ 6 + ($row * 5) }}" width="5" height="5" fill="#111111"/>
+                                                            @endif
+                                                        @endfor
+                                                    @endfor
+                                                </svg>
+                                            </div>
+                                        </div>
+
+                                        <div class="receipt-section border-b border-[#D9DDEE] py-6">
+                                            <div class="flex items-center gap-3">
+                                                <span class="h-10 w-2 rounded-full bg-[#48A9DB]"></span>
+                                                <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773]">Détails de l’emprunt</h4>
+                                            </div>
+                                            <div class="mt-5 overflow-x-auto">
+                                                <table class="min-w-full text-left text-[14px] text-[#4B5074]">
+                                                    <thead>
+                                                        <tr class="border-b border-[#D9DDEE] text-[13px] font-semibold uppercase tracking-[0.08em] text-[#7A82A8]">
+                                                            <th class="pb-3 pr-4">Titre du livre</th>
+                                                            <th class="pb-3 pr-4">Auteur</th>
+                                                            <th class="pb-3 pr-4">Format</th>
+                                                            <th class="pb-3 pr-4">Date d’emprunt</th>
+                                                            <th class="pb-3">Date de retour</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-[#EEF1F7]">
+                                                        @forelse ($receiptItems as $receiptItem)
+                                                            @php
+                                                                $itemType = ($receiptItem->type ?? 'digital') === 'physical' ? 'Papier' : 'Ebook';
+                                                                $returnLabel = ($receiptItem->type ?? 'digital') === 'physical'
+                                                                    ? $issuedAt->copy()->addDays(max(3, (int) ($receiptItem->days ?? 3)))->format('d/m/Y')
+                                                                    : 'Illimité';
+                                                            @endphp
+                                                            <tr>
+                                                                <td class="py-3 pr-4 font-medium text-[#282773]">{{ $receiptItem->title }}</td>
+                                                                <td class="py-3 pr-4">{{ $receiptItem->author ?: 'Auteur inconnu' }}</td>
+                                                                <td class="py-3 pr-4">{{ $itemType }}</td>
+                                                                <td class="py-3 pr-4">{{ $issuedAt->format('d/m/Y') }}</td>
+                                                                <td class="py-3">{{ $returnLabel }}</td>
+                                                            </tr>
+                                                        @empty
+                                                            <tr>
+                                                                <td colspan="5" class="py-4 text-center text-[#7A82A8]">Aucun article trouvé pour ce reçu.</td>
+                                                            </tr>
+                                                        @endforelse
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <div class="receipt-section border-b border-[#D9DDEE] py-6">
+                                            <div class="flex items-center gap-3">
+                                                <span class="h-10 w-2 rounded-full bg-[#48A9DB]"></span>
+                                                <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773]">Tarification</h4>
+                                            </div>
+                                            <div class="mt-5 overflow-x-auto">
+                                                <table class="min-w-full text-left text-[14px] text-[#4B5074]">
+                                                    <thead>
+                                                        <tr class="border-b border-[#D9DDEE] text-[13px] font-semibold uppercase tracking-[0.08em] text-[#7A82A8]">
+                                                            <th class="pb-3 pr-4">Titre du livre</th>
+                                                            <th class="pb-3 pr-4">Durée</th>
+                                                            <th class="pb-3 pr-4">Prix location/j</th>
+                                                            <th class="pb-3 pr-4">Réduction</th>
+                                                            <th class="pb-3 text-right">Total</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-[#EEF1F7]">
+                                                        @foreach ($receiptItems as $receiptItem)
+                                                            @php
+                                                                $isPhysicalLine = ($receiptItem->type ?? 'digital') === 'physical';
+                                                                $lineDiscount = (float) ($receiptItem->discount_rate ?? 0);
+                                                            @endphp
+                                                            <tr>
+                                                                <td class="py-3 pr-4 font-medium text-[#282773]">{{ $receiptItem->title }}</td>
+                                                                <td class="py-3 pr-4">{{ $isPhysicalLine ? max(3, (int) ($receiptItem->days ?? 3)) . ' jours' : 'Illimité' }}</td>
+                                                                <td class="py-3 pr-4">{{ $isPhysicalLine ? $formatMoney($receiptItem->price_per_day ?? 0) . ' FCFA' : '-' }}</td>
+                                                                <td class="py-3 pr-4">{{ $lineDiscount > 0 ? '-' . (int) round($lineDiscount * 100) . '%' : '-' }}</td>
+                                                                <td class="py-3 text-right font-semibold text-[#282773]">{{ $formatMoney($receiptItem->line_total ?? 0) }} FCFA</td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+
+                                            <div class="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+                                                <div class="rounded-[20px] bg-[#FBFCFF] p-5 text-[15px] text-[#4B5074]">
+                                                    <div class="font-semibold text-[#282773]">Mode de paiement</div>
+                                                    <div class="mt-2 text-[18px] font-semibold text-[#419ED1]">{{ $paymentMethodLabel }}</div>
+                                                </div>
+                                                <div class="rounded-[20px] bg-[#FBFCFF] p-5">
+                                                    <div class="space-y-3 text-[15px] text-[#4B5074]">
+                                                        <div class="flex items-center justify-between">
+                                                            <span>Sous-total :</span>
+                                                            <span class="font-semibold text-[#282773]">{{ $formatMoney($order?->subtotal ?? 0) }} FCFA</span>
+                                                        </div>
+                                                        <div class="flex items-center justify-between">
+                                                            <span>Frais de paiement :</span>
+                                                            <span class="font-semibold text-[#282773]">{{ ($order?->fee ?? 0) > 0 ? $formatMoney($order?->fee ?? 0) . ' FCFA' : '-' }}</span>
+                                                        </div>
+                                                        @if (($order?->coupon_discount ?? 0) > 0)
+                                                            <div class="flex items-center justify-between">
+                                                                <span>Réduction :</span>
+                                                                <span class="font-semibold text-[#282773]">-{{ $formatMoney($order?->coupon_discount ?? 0) }} FCFA</span>
+                                                            </div>
+                                                        @endif
+                                                        <div class="h-px bg-[#E2E7F2]"></div>
+                                                        <div class="flex items-center justify-between text-[17px]">
+                                                            <span class="font-semibold text-[#282773]">Total à payer :</span>
+                                                            <span class="font-semibold text-[#282773]">{{ $formatMoney($order?->grand_total ?? 0) }} FCFA</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="receipt-section border-b border-[#D9DDEE] py-6">
+                                            <div class="flex items-center gap-3">
+                                                <span class="h-10 w-2 rounded-full bg-[#48A9DB]"></span>
+                                                <h4 class="text-[24px] font-semibold tracking-[-0.03em] text-[#282773]">Conditions</h4>
+                                            </div>
+                                            <ul class="mt-5 list-disc space-y-2 pl-6 text-[15px] text-[#4B5074] marker:text-[#419ED1]">
+                                                @foreach ($conditions as $condition)
+                                                    <li>{{ $condition }}</li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+
+                                        <div class="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                                            <div class="text-[15px] leading-7 text-[#4B5074]">
+                                                <p class="font-semibold text-[#282773]">Merci d’utiliser LibriGo.</p>
+                                                <p>
+                                                    {{ $hasPhysicalItems ? 'Présentez ce reçu à l’administration pour récupérer vos livres.' : 'Conservez ce reçu pour suivre vos achats et emprunts.' }}
+                                                </p>
+                                                <p class="text-[#419ED1]">Support@librigo.com</p>
+                                            </div>
+                                            <button type="button" @click="window.print()"
+                                                class="receipt-print-hide inline-flex items-center justify-center rounded-full bg-[#419ED1] px-6 py-3 text-[15px] font-semibold text-white hover:bg-[#2f89bb]">
+                                                Télécharger le reçu
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -958,6 +1172,38 @@
                 .cart-fav-inline .lg\:absolute {
                     position: static !important;
                     transform: none !important;
+                }
+            }
+            @media (max-width: 767px) {
+                .receipt-section h4 {
+                    font-size: 20px !important;
+                }
+            }
+            @media print {
+                body * {
+                    visibility: hidden !important;
+                }
+                .receipt-print-root,
+                .receipt-print-root * {
+                    visibility: visible !important;
+                }
+                .receipt-print-root {
+                    position: absolute !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 100% !important;
+                    max-width: none !important;
+                    margin: 0 !important;
+                    padding: 24px !important;
+                    border-radius: 0 !important;
+                    box-shadow: none !important;
+                }
+                .receipt-shell {
+                    background: transparent !important;
+                    padding: 0 !important;
+                }
+                .receipt-print-hide {
+                    display: none !important;
                 }
             }
             .cart-fav-inline button {

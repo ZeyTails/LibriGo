@@ -215,46 +215,67 @@
                             @php
                                 $defaultDays = 3;
                                 $bookInCart = !empty($cartLookup["physical-{$book->id}"]);
+                                $hasAvailabilityAlert = (bool) ($hasAvailabilityAlert ?? false);
                             @endphp
                             <div class="flex flex-row flex-nowrap items-start justify-start gap-3 sm:gap-[20px]" data-rental data-book-id="{{ $book->id }}">
-                                {{-- Bloc gauche : sélecteur + total --}}
-                                <div class="flex flex-col items-center">
-                                    {{-- Sélecteur de jours --}}
-                                    <div
-                                        class="inline-flex items-center px-4 py-2 sm:px-6 sm:py-3 rounded-full border border-[#282773] overflow-hidden">
-                                        <button type="button"
-                                            class="grid place-content-center text-[#282773] hover:bg-gray-50"
-                                            data-minus aria-label="Retirer un jour">–</button>
-                                        <div class="px-4 text-[#282773] text-[16px] font-medium" data-days>
-                                            {{ $defaultDays }} jours
+                                @if (!$isOutOfStock)
+                                    {{-- Bloc gauche : sélecteur + total --}}
+                                    <div class="flex flex-col items-center">
+                                        <div
+                                            class="inline-flex items-center px-4 py-2 sm:px-6 sm:py-3 rounded-full border border-[#282773] overflow-hidden">
+                                            <button type="button"
+                                                class="grid place-content-center text-[#282773] hover:bg-gray-50"
+                                                data-minus aria-label="Retirer un jour">–</button>
+                                            <div class="px-4 text-[#282773] text-[16px] font-medium" data-days>
+                                                {{ $defaultDays }} jours
+                                            </div>
+                                            <button type="button"
+                                                class="grid place-content-center text-[#282773] hover:bg-gray-50" data-plus
+                                                aria-label="Ajouter un jour">+</button>
                                         </div>
-                                        <button type="button"
-                                            class="grid place-content-center text-[#282773] hover:bg-gray-50" data-plus
-                                            aria-label="Ajouter un jour">+</button>
-                                    </div>
 
-                                    {{-- Total en dessous --}}
-                                    <div class="mt-2 text-[13px] font-semibold text-[#282773] text-center">
-                                        Total : <span
-                                            data-total>{{ number_format((int) ($price * $defaultDays), 0, ',', ' ') }}</span>
-                                        fcfa
-                                        <span class="block text-[12px] font-normal text-[#28277380]"
-                                            data-total-hint></span>
+                                        <div class="mt-2 text-[13px] font-semibold text-[#282773] text-center">
+                                            Total : <span
+                                                data-total>{{ number_format((int) ($price * $defaultDays), 0, ',', ' ') }}</span>
+                                            fcfa
+                                            <span class="block text-[12px] font-normal text-[#28277380]"
+                                                data-total-hint></span>
+                                        </div>
                                     </div>
-                                </div>
+                                @endif
 
-                                {{-- Bouton panier à droite (desktop) --}}
                                 @if (!empty($hasActivePhysicalLoan))
                                     <button type="button" disabled aria-disabled="true"
                                         class="hidden lg:inline-block px-6 py-3 rounded-[99px] text-[16px] font-medium bg-gray-300 text-white cursor-not-allowed opacity-80">
                                         Déjà en location
                                     </button>
+                                @elseif ($isOutOfStock)
+                                    <div class="hidden lg:flex items-center gap-3">
+                                        <button type="button" disabled aria-disabled="true"
+                                            class="px-6 py-3 rounded-[99px] text-[16px] font-medium bg-gray-300 text-white cursor-not-allowed opacity-80">
+                                            En rupture
+                                        </button>
+
+                                        @auth
+                                            <form method="POST" action="{{ route('books.availability-alert.store', ['book' => $book->id]) }}">
+                                                @csrf
+                                                <button type="submit"
+                                                    class="px-6 py-3 rounded-[99px] text-[16px] font-medium border border-[#419ED1] {{ $hasAvailabilityAlert ? 'bg-[#EAF6FD] text-[#419ED1]' : 'bg-white text-[#419ED1] hover:bg-[#EAF6FD]' }}">
+                                                    {{ $hasAvailabilityAlert ? 'Alerte active' : 'Etre informe' }}
+                                                </button>
+                                            </form>
+                                        @else
+                                            <a href="{{ route('login') }}"
+                                                class="px-6 py-3 rounded-[99px] text-[16px] font-medium border border-[#419ED1] bg-white text-[#419ED1] hover:bg-[#EAF6FD]">
+                                                Se connecter
+                                            </a>
+                                        @endauth
+                                    </div>
                                 @else
                                     <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="physical" data-cart-days="{{ $defaultDays }}"
                                         data-cart-in="{{ $bookInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
-                                        class="js-add-to-cart hidden lg:inline-block px-6 py-3 rounded-[99px] text-[16px] font-medium {{ $isOutOfStock ? 'bg-gray-300 text-white cursor-not-allowed opacity-80' : 'bg-[#419ED1] text-white hover:bg-[#2f89bb]' }}"
-                                        @if ($isOutOfStock) disabled aria-disabled="true" @endif>
-                                        {{ $isOutOfStock ? 'Indisponible' : ($bookInCart ? 'Retirer du panier' : 'Ajouter au panier') }}
+                                        class="js-add-to-cart hidden lg:inline-block px-6 py-3 rounded-[99px] text-[16px] font-medium bg-[#419ED1] text-white hover:bg-[#2f89bb]">
+                                        {{ $bookInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
                                     </button>
                                 @endif
                             </div>
@@ -265,13 +286,40 @@
                                 class="mt-3 w-full lg:hidden px-6 py-3 rounded-[99px] text-[16px] font-medium bg-gray-300 text-white cursor-not-allowed opacity-80">
                                 Déjà en location
                             </button>
+                        @elseif ($isOutOfStock)
+                            <div class="mt-3 grid gap-3 lg:hidden">
+                                <button type="button" disabled aria-disabled="true"
+                                    class="w-full px-6 py-3 rounded-[99px] text-[16px] font-medium bg-gray-300 text-white cursor-not-allowed opacity-80">
+                                    En rupture
+                                </button>
+
+                                @auth
+                                    <form method="POST" action="{{ route('books.availability-alert.store', ['book' => $book->id]) }}">
+                                        @csrf
+                                        <button type="submit"
+                                            class="w-full px-6 py-3 rounded-[99px] text-[16px] font-medium border border-[#419ED1] {{ $hasAvailabilityAlert ? 'bg-[#EAF6FD] text-[#419ED1]' : 'bg-white text-[#419ED1]' }}">
+                                            {{ $hasAvailabilityAlert ? 'Alerte active' : 'Etre informe' }}
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('login') }}"
+                                        class="w-full px-6 py-3 rounded-[99px] text-center text-[16px] font-medium border border-[#419ED1] bg-white text-[#419ED1]">
+                                        Se connecter
+                                    </a>
+                                @endauth
+                            </div>
                         @else
                             <button type="button" data-cart-book-id="{{ $book->id }}" data-cart-type="physical" data-cart-days="{{ $defaultDays }}"
                                 data-cart-in="{{ $bookInCart ? '1' : '0' }}" data-label-add="Ajouter au panier" data-label-remove="Retirer du panier"
-                                class="js-add-to-cart mt-3 w-full lg:hidden px-6 py-3 rounded-[99px] text-[16px] font-medium {{ $isOutOfStock ? 'bg-gray-300 text-white cursor-not-allowed opacity-80' : 'bg-[#419ED1] text-white hover:bg-[#2f89bb]' }}"
-                                @if ($isOutOfStock) disabled aria-disabled="true" @endif>
-                                {{ $isOutOfStock ? 'Indisponible' : ($bookInCart ? 'Retirer du panier' : 'Ajouter au panier') }}
+                                class="js-add-to-cart mt-3 w-full lg:hidden px-6 py-3 rounded-[99px] text-[16px] font-medium bg-[#419ED1] text-white hover:bg-[#2f89bb]">
+                                {{ $bookInCart ? 'Retirer du panier' : 'Ajouter au panier' }}
                             </button>
+                        @endif
+
+                        @if (session('status') === 'availability-alert-created')
+                            <p class="mt-3 text-sm font-medium text-[#1f9d67]">Vous recevrez un email quand ce livre redeviendra disponible.</p>
+                        @elseif (session('status') === 'availability-alert-book-in-stock')
+                            <p class="mt-3 text-sm font-medium text-[#d97706]">Le livre est déjà disponible, vous pouvez l’ajouter au panier.</p>
                         @endif
                     </div>
                 </div>
@@ -594,6 +642,7 @@
             const daysEl = root.querySelector('[data-days]');
             const totalEl = root.querySelector('[data-total]');
             const totalHint = root.querySelector('[data-total-hint]');
+            if (!daysEl || !totalEl) return;
             const bookId = parseInt(root.dataset.bookId || '0', 10);
             const badgeBase = document.querySelector('[data-badge-base]');
             const badgeCombined = document.querySelector('[data-badge-combined]');

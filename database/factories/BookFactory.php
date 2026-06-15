@@ -49,8 +49,10 @@ class BookFactory extends Factory
         $isbn13 = $faker->unique()->isbn13();
 
         // Price logic
-        $price = $faker->numberBetween(1000, 9000);
-        $discount = $faker->boolean(30) ? $faker->numberBetween((int)($price * 0.6), $price - 500) : null;
+        $price = $faker->numberBetween(100, 350);
+        $discount = $faker->boolean(30)
+            ? $faker->numberBetween((int) ceil($price * 0.6), $price - 10)
+            : null;
 
         // Remote placeholder cover to avoid storage dependencies
         $cover = $faker->boolean(85)

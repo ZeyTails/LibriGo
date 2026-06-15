@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Models\Book;
+use App\Models\BookAvailabilityAlert;
 use App\Models\BookView;
 use App\Models\Loan;
 use App\Models\OrderItem;
@@ -138,11 +139,18 @@ class BookController extends Controller
 
         if ($book->physical) {
             $hasActivePhysicalLoan = false;
+            $hasAvailabilityAlert = false;
             if ($request->user()) {
                 $hasActivePhysicalLoan = Loan::query()
                     ->where('book_id', $book->id)
                     ->where('user_id', $request->user()->id)
                     ->whereNull('returned_at')
+                    ->exists();
+
+                $hasAvailabilityAlert = BookAvailabilityAlert::query()
+                    ->where('book_id', $book->id)
+                    ->where('user_id', $request->user()->id)
+                    ->whereNull('notified_at')
                     ->exists();
             }
             return view('books.show-physical', [
@@ -154,6 +162,7 @@ class BookController extends Controller
                 'userReview' => $userReview,
                 'physicalRentalsCount' => $physicalRentalsCount,
                 'hasActivePhysicalLoan' => $hasActivePhysicalLoan,
+                'hasAvailabilityAlert' => $hasAvailabilityAlert,
             ]);
         }
         if ($book->digital) {
@@ -183,11 +192,18 @@ class BookController extends Controller
         $type = strtolower((string) $book->edition_type);
         if (in_array($type, ['physique', 'physical', 'papier'])) {
             $hasActivePhysicalLoan = false;
+            $hasAvailabilityAlert = false;
             if ($request->user()) {
                 $hasActivePhysicalLoan = Loan::query()
                     ->where('book_id', $book->id)
                     ->where('user_id', $request->user()->id)
                     ->whereNull('returned_at')
+                    ->exists();
+
+                $hasAvailabilityAlert = BookAvailabilityAlert::query()
+                    ->where('book_id', $book->id)
+                    ->where('user_id', $request->user()->id)
+                    ->whereNull('notified_at')
                     ->exists();
             }
             return view('books.show-physical', [
@@ -199,6 +215,7 @@ class BookController extends Controller
                 'userReview' => $userReview,
                 'physicalRentalsCount' => $physicalRentalsCount,
                 'hasActivePhysicalLoan' => $hasActivePhysicalLoan,
+                'hasAvailabilityAlert' => $hasAvailabilityAlert,
             ]);
         }
         if (in_array($type, ['numerique', 'numérique', 'digital', 'ebook'])) {

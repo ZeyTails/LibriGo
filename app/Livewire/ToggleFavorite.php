@@ -9,12 +9,14 @@ use Livewire\Component;
 
 class ToggleFavorite extends Component
 {
-    public Book $book;
+    public Book|int|string $book;
     public bool $isFav = false;
+    public bool $floating = true;
 
-    public function mount(Book $book): void
+    public function mount(Book|int|string $book, bool $floating = true): void
     {
-        $this->book = $book;
+        $this->book = $book instanceof Book ? $book : Book::findOrFail((int) $book);
+        $this->floating = $floating;
         if (Auth::check()) {
             $this->isFav = Auth::user()
                 ->favoriteBooks()
@@ -48,4 +50,3 @@ class ToggleFavorite extends Component
         return view('livewire.toggle-favorite');
     }
 }
-

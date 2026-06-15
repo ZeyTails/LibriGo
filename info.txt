@@ -14,13 +14,17 @@ Lister les champs possibles pour une future table du type:
 - slug
 - type
   Valeurs possibles:
-  - course_support
-  - memoire
+  - cours magistral
+  - TD
+  - TP
+  - Memoire
+  - Fiche de revision
+  - Polycopié
 - summary
 - description
 - cover
 - language
-- page_count
+- page_count (total pour les livres annexes )
 - published_at
 - created_at
 - updated_at
@@ -107,9 +111,9 @@ Lister les champs possibles pour une future table du type:
 - visibility
   Valeurs possibles:
   - public
-  - students
+  - students (inscrits au département)
   - teachers
-  - private
+  - private (brouillon)
 
 - access_scope
   Si tu veux restreindre encore plus:
