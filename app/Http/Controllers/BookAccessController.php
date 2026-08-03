@@ -267,8 +267,11 @@ class BookAccessController extends Controller
         $base = basename($primary);
         $candidates = array_filter(array_unique([
             $primary,
+            $primary !== '' ? "public/{$primary}" : null,
             $base ? "books/{$base}" : null,
             $base ? "public/books/{$base}" : null,
+            $base ? "books/digital/{$base}" : null,
+            $base ? "public/books/digital/{$base}" : null,
         ]));
 
         foreach ($candidates as $candidate) {

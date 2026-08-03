@@ -150,25 +150,22 @@ class DemoOrdersAndLoansSeeder extends Seeder
 
     private function ensureBooks(): void
     {
+        $existingBooks = Book::query()->count();
+
+        if ($existingBooks === 0) {
+            Book::factory()
+                ->count(100)
+                ->create();
+        }
+
         $physicalCount = Book::query()
             ->whereHas('physical', fn ($query) => $query->where('copies_available', '>', 0))
             ->count();
 
-        if ($physicalCount < 60) {
+        if ($physicalCount === 0) {
             Book::factory()
-                ->count(60 - $physicalCount)
+                ->count(20)
                 ->state(['edition_type' => 'Papier'])
-                ->create();
-        }
-
-        $digitalCount = Book::query()
-            ->whereHas('digital')
-            ->count();
-
-        if ($digitalCount < 40) {
-            Book::factory()
-                ->count(40 - $digitalCount)
-                ->state(['edition_type' => 'Numerique'])
                 ->create();
         }
 

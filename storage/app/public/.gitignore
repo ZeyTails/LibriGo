@@ -1,4 +1,16 @@
 *
 !img/
 !img/**/*
+!books/
+!books/covers/
+books/covers/*
+!books/covers/.gitkeep
+!books/digital/
+books/digital/*
+!books/digital/.gitkeep
+!books/digital/pierre_corneille__le_cid.pdf
+!books/digital/moliere__lavare.pdf
+!books/digital/guillaume_apollinaire__alcool.pdf
+!books/digital/birago_diop__les_contes_damadou_koumba.pdf
+!books/digital/mariama_ba__une_si_longue_lettre.pdf
 !.gitignore

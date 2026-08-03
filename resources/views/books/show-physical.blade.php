@@ -401,8 +401,13 @@
                                         </div>
                                         <div class="grid grid-cols-2 gap-2 items-start md:flex md:items-center md:justify-between">
                                             <dt class="text-[#282773] font-regular">Ville/pays de publication</dt>
-                                            <dd class="font-regular break-words text-right md:text-left">{{ $book->publication_city ?? '—' }},
-                                                {{ $book->publication_country ?? '—' }}</dd>
+                                            @php
+                                                $publicationLocation = collect([
+                                                    $book->publication_city,
+                                                    $book->publication_country,
+                                                ])->filter(fn ($value) => filled($value))->join(', ');
+                                            @endphp
+                                            <dd class="font-regular break-words text-right md:text-left">{{ $publicationLocation !== '' ? $publicationLocation : '—' }}</dd>
                                         </div>
                                         <div class="grid grid-cols-2 gap-2 items-start md:flex md:items-center md:justify-between">
                                             <dt class="text-[#282773] font-regular">Langage</dt>

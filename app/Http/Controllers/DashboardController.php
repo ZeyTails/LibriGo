@@ -168,7 +168,7 @@ class DashboardController extends Controller
                     'rating' => $book->avg_rating ?? 0,
                     'year' => optional($book->publication_date)->format('Y'),
                     'category' => $book->category?->name ?? '',
-                    'cover' => $book->cover,
+                    'cover' => $this->coverUrl($book->cover),
                     'slug' => $book->slug ?? \Illuminate\Support\Str::slug($book->title),
                 ];
             });
@@ -196,7 +196,7 @@ class DashboardController extends Controller
                     'book_slug' => $loan->book?->slug ?? Str::slug($loan->book?->title ?? ''),
                     'book_title' => $loan->book?->title ?? '—',
                     'book_author' => $loan->book?->author ?? '',
-                    'cover' => $loan->book?->cover ?? null,
+                    'cover' => $this->coverUrl($loan->book?->cover),
                     'borrowed_at' => $loan->starts_at ?? $loan->created_at,
                     'pickup_at' => $loan->pickup_at,
                     'returned_at' => $loan->returned_at,
@@ -210,6 +210,23 @@ class DashboardController extends Controller
             });
 
         return view('dashboard', compact('stats', 'period', 'loans', 'ebooks', 'recommendations', 'pastLoans'));
+    }
+
+    private function coverUrl(?string $coverSrc): ?string
+    {
+        if (! $coverSrc) {
+            return null;
+        }
+
+        if (Str::startsWith($coverSrc, ['http://', 'https://'])) {
+            return $coverSrc;
+        }
+
+        if (Str::startsWith($coverSrc, ['/', 'storage/'])) {
+            return asset(ltrim($coverSrc, '/'));
+        }
+
+        return asset('storage/' . ltrim($coverSrc, '/'));
     }
 
     private function buildLoanReceipt(Loan $loan): ?array

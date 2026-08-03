@@ -18,7 +18,9 @@ class DatabaseSeeder extends Seeder
             BookSeeder::class,
             DemoUsersSeeder::class,
             DemoCouponsSeeder::class,
+            DemoBookReviewsSeeder::class,
             DemoOrdersAndLoansSeeder::class,
+            DemoPlatformTablesSeeder::class,
         ]);
     }
 }

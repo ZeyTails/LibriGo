@@ -17,3 +17,18 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+/boost.json
+/opencode.json
+
+# Demo book assets
+/storage/app/public/books/covers/*
+!/storage/app/public/books/covers/.gitkeep
+
+/storage/app/public/books/digital/*
+!/storage/app/public/books/digital/.gitkeep
+!/storage/app/public/books/digital/pierre_corneille__le_cid.pdf
+!/storage/app/public/books/digital/moliere__lavare.pdf
+!/storage/app/public/books/digital/guillaume_apollinaire__alcool.pdf
+!/storage/app/public/books/digital/birago_diop__les_contes_damadou_koumba.pdf
+!/storage/app/public/books/digital/mariama_ba__une_si_longue_lettre.pdf
+LibriGo.sql

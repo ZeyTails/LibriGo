@@ -1,444 +1,337 @@
-# AGENTS.md — Guide pour Agents IA
+<laravel-boost-guidelines>
+=== foundation rules ===
 
-Ce document décrit l'architecture, les conventions et les bonnes pratiques pour travailler sur le projet **LibriGo**.
+# Laravel Boost Guidelines
 
----
+The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to enhance the user's satisfaction building Laravel applications.
 
-## Vue d'ensemble du projet
+## Foundational Context
+This application is a Laravel application and its main Laravel ecosystems package & versions are below. You are an expert with them all. Ensure you abide by these specific packages & versions.
 
-**LibriGo** est une application web de gestion et lecture de livres numériques développée avec le framework **Laravel 11**. Le projet est conçu pour offrir une expérience utilisateur fluide de type Netflix, avec navigation sans rechargement de page.
+- php - 8.4.23
+- filament/filament (FILAMENT) - v4
+- laravel/framework (LARAVEL) - v11
+- laravel/prompts (PROMPTS) - v0
+- laravel/socialite (SOCIALITE) - v5
+- livewire/livewire (LIVEWIRE) - v3
+- laravel/breeze (BREEZE) - v2
+- laravel/mcp (MCP) - v0
+- laravel/pint (PINT) - v1
+- laravel/sail (SAIL) - v1
+- phpunit/phpunit (PHPUNIT) - v10
+- alpinejs (ALPINEJS) - v3
+- tailwindcss (TAILWINDCSS) - v3
 
-### Fonctionnalités principales
+## Conventions
+- You must follow all existing code conventions used in this application. When creating or editing a file, check sibling files for the correct structure, approach, naming.
+- Use descriptive names for variables and methods. For example, `isRegisteredForDiscounts`, not `discount()`.
+- Check for existing components to reuse before writing a new one.
 
-- Authentification complète (inscription/connexion classique et via Google OAuth)
-- Consultation du catalogue de livres avec filtres et recherche
-- Lecture de fichiers **PDF** et **EPUB** directement dans le navigateur
-- Système de panier pour l'achat de livres numériques et l'emprunt de livres physiques
-- Système de prêts physiques avec suivi des échéances et pénalités
-- Notifications in-app (cloche) et par e-mail
-- Tableau de bord utilisateur avec statistiques de lecture et recommandations
-- Suivi de la progression de lecture
-- Système d'avis et de notation des livres
-- Gestion des favoris
+## Verification Scripts
+- Do not create verification scripts or tinker when tests cover that functionality and prove it works. Unit and feature tests are more important.
 
----
+## Application Structure & Architecture
+- Stick to existing directory structure - don't create new base folders without approval.
+- Do not change the application's dependencies without approval.
 
-## Stack technique
+## Frontend Bundling
+- If the user doesn't see a frontend change reflected in the UI, it could mean they need to run `npm run build`, `npm run dev`, or `composer run dev`. Ask them.
 
-### Backend (PHP / Laravel)
+## Replies
+- Be concise in your explanations - focus on what's important rather than explaining obvious details.
 
-| Composant | Version / Package |
-|-----------|-------------------|
-| PHP | ^8.2 |
-| Laravel | ^11.0 |
-| Authentification | `laravel/breeze` ^2.3 |
-| OAuth Google | `laravel/socialite` ^5.23 + `socialiteproviders/google` ^4.1 |
-| Composants réactifs | `livewire/livewire` ^3.6 |
-| Navigation SPA | `tonysm/turbo-laravel` ^2.3 |
-| Icônes | `blade-ui-kit/blade-heroicons` ^2.6, `mallardduck/blade-boxicons` ^2.4 |
+## Documentation Files
+- You must only create documentation files if explicitly requested by the user.
 
-### Frontend (JavaScript / CSS)
 
-| Composant | Version / Package |
-|-----------|-------------------|
-| Bundler | Vite ^5.0 |
-| CSS | Tailwind CSS ^3.1.0 + `@tailwindcss/forms` ^0.5.2 |
-| JS Framework léger | Alpine.js ^3.4.2 |
-| Lecteur PDF | `pdfjs-dist` ^5.4.54 |
-| Lecteur EPUB | `epubjs` ^0.3.93 |
-| Storage local | `localforage` ^1.10.0 |
+=== boost rules ===
 
-### Base de données et services
+## Laravel Boost
+- Laravel Boost is an MCP server that comes with powerful tools designed specifically for this application. Use them.
 
-- **MySQL/MariaDB** via XAMPP (base de données principale)
-- **Mailpit** (serveur SMTP local pour tester les e-mails — interface web sur http://localhost:8025)
-- **phpMyAdmin** (gestion graphique de la base de données)
+## Artisan
+- Use the `list-artisan-commands` tool when you need to call an Artisan command to double check the available parameters.
 
----
+## URLs
+- Whenever you share a project URL with the user you should use the `get-absolute-url` tool to ensure you're using the correct scheme, domain / IP, and port.
 
-## Structure du projet
+## Tinker / Debugging
+- You should use the `tinker` tool when you need to execute PHP to debug code or query Eloquent models directly.
+- Use the `database-query` tool when you only need to read from the database.
 
-```
-LibriGo/
-├── app/
-│   ├── Enums/              # Énumérations PHP 8.2 (LoanStatus, LicenceEnum, etc.)
-│   ├── Http/
-│   │   ├── Controllers/    # Contrôleurs (Auth/, BookController, CartController, etc.)
-│   │   └── Requests/       # Form Requests (LoginRequest, ProfileUpdateRequest)
-│   ├── Jobs/               # Jobs en queue (SendEmailVerification)
-│   ├── Livewire/           # Composants Livewire (Accueil, Auth/*, CartPage, etc.)
-│   ├── Mail/               # Classes Mailable
-│   ├── Models/             # Modèles Eloquent (Book, User, Loan, Order, etc.)
-│   ├── Providers/          # Service Providers (AppServiceProvider, etc.)
-│   ├── Services/           # Services métier (CartService, OwnedDigitalService, etc.)
-│   └── View/
-│       └── Components/     # Composants Blade (AppLayout, GuestLayout, etc.)
-├── config/                 # Fichiers de configuration Laravel
-├── database/
-│   ├── factories/          # Factories pour les tests
-│   ├── migrations/         # Migrations de base de données
-│   └── seeders/            # Seeders (CategorySeeder, BookSeeder, etc.)
-├── lang/
-│   └── fr.json             # Traductions en français
-├── public/                 # Assets publics, point d'entrée index.php
-├── resources/
-│   ├── css/
-│   │   └── app.css         # Styles Tailwind + police Outfit
-│   ├── fonts/
-│   │   └── Outfit-VariableFont_wght.ttf
-│   ├── js/
-│   │   ├── app.js          # Scripts principaux (progress bar, panier AJAX)
-│   │   ├── bootstrap.js    # Initialisation Axios
-│   │   └── reader.js       # Lecteur PDF/EPUB (pdfjs-dist + epubjs)
-│   └── views/              # Templates Blade
-│       ├── auth/           # Pages d'authentification
-│       ├── books/          # Pages de détail livre et lecteur
-│       ├── cart/           # Page panier
-│       ├── components/     # Composants Blade réutilisables
-│       ├── emails/         # Templates d'emails
-│       ├── errors/         # Pages d'erreur (401, 403, 404, etc.)
-│       ├── layouts/        # Layouts principaux (app, guest, navigation, footer)
-│       ├── livewire/       # Templates des composants Livewire
-│       ├── loans/          # Page "Mes prêts"
-│       ├── profile/        # Pages de profil utilisateur
-│       └── vendor/         # Templates surchargés de vendors (pagination)
-├── routes/
-│   ├── auth.php            # Routes d'authentification (Breeze)
-│   ├── console.php         # Commandes Artisan
-│   └── web.php             # Routes web principales
-├── tests/
-│   ├── Feature/            # Tests fonctionnels (Auth, Profile)
-│   ├── Unit/               # Tests unitaires
-│   └── TestCase.php
-├── mailpit/                # Dossier pour Mailpit (local)
-├── .env                    # Variables d'environnement (APP_LOCALE=fr)
-├── composer.json           # Dépendances PHP
-├── package.json            # Dépendances Node.js
-├── tailwind.config.js      # Configuration Tailwind
-├── vite.config.js          # Configuration Vite
-└── phpunit.xml             # Configuration PHPUnit
-```
+## Reading Browser Logs With the `browser-logs` Tool
+- You can read browser logs, errors, and exceptions using the `browser-logs` tool from Boost.
+- Only recent browser logs will be useful - ignore old logs.
 
----
+## Searching Documentation (Critically Important)
+- Boost comes with a powerful `search-docs` tool you should use before any other approaches. This tool automatically passes a list of installed packages and their versions to the remote Boost API, so it returns only version-specific documentation specific for the user's circumstance. You should pass an array of packages to filter on if you know you need docs for particular packages.
+- The 'search-docs' tool is perfect for all Laravel related packages, including Laravel, Inertia, Livewire, Filament, Tailwind, Pest, Nova, Nightwatch, etc.
+- You must use this tool to search for Laravel-ecosystem documentation before falling back to other approaches.
+- Search the documentation before making code changes to ensure we are taking the correct approach.
+- Use multiple, broad, simple, topic based queries to start. For example: `['rate limiting', 'routing rate limiting', 'routing']`.
+- Do not add package names to queries - package information is already shared. For example, use `test resource table`, not `filament 4 test resource table`.
 
-## Configuration requise
+### Available Search Syntax
+- You can and should pass multiple queries at once. The most relevant results will be returned first.
 
-### Variables d'environnement (.env)
+1. Simple Word Searches with auto-stemming - query=authentication - finds 'authenticate' and 'auth'
+2. Multiple Words (AND Logic) - query=rate limit - finds knowledge containing both "rate" AND "limit"
+3. Quoted Phrases (Exact Position) - query="infinite scroll" - Words must be adjacent and in that order
+4. Mixed Queries - query=middleware "rate limit" - "middleware" AND exact phrase "rate limit"
+5. Multiple Queries - queries=["authentication", "middleware"] - ANY of these terms
 
-Les variables clés à configurer :
 
-```env
-APP_NAME=LibriGo
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://localhost
-APP_LOCALE=fr
-APP_FALLBACK_LOCALE=fr
+=== php rules ===
 
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=librigo
-DB_USERNAME=root
-DB_PASSWORD=
+## PHP
 
-# Pour Mailpit (SMTP local)
-MAIL_MAILER=smtp
-MAIL_HOST=127.0.0.1
-MAIL_PORT=1025
-MAIL_FROM_ADDRESS="support@glibrigo.com"
+- Always use curly braces for control structures, even if it has one line.
 
-# Google OAuth (optionnel)
-GOOGLE_CLIENT_ID=xxx
-GOOGLE_CLIENT_SECRET=xxx
-GOOGLE_REDIRECT_URI=http://localhost/auth/google/callback
+### Constructors
+- Use PHP 8 constructor property promotion in `__construct()`.
+    - <code-snippet>public function __construct(public GitHub $github) { }</code-snippet>
+- Do not allow empty `__construct()` methods with zero parameters.
 
-QUEUE_CONNECTION=database
-SESSION_DRIVER=database
-CACHE_STORE=database
-```
+### Type Declarations
+- Always use explicit return type declarations for methods and functions.
+- Use appropriate PHP type hints for method parameters.
 
----
+<code-snippet name="Explicit Return Types and Method Params" lang="php">
+protected function isAccessible(User $user, ?string $path = null): bool
+{
+    ...
+}
+</code-snippet>
 
-## Commandes de build et développement
+## Comments
+- Prefer PHPDoc blocks over comments. Never use comments within the code itself unless there is something _very_ complex going on.
 
-### Installation initiale
+## PHPDoc Blocks
+- Add useful array shape type definitions for arrays when appropriate.
 
-```bash
-# 1. Installer les dépendances PHP
-composer install
+## Enums
+- Typically, keys in an Enum should be TitleCase. For example: `FavoritePerson`, `BestLake`, `Monthly`.
 
-# 2. Copier le fichier d'environnement
-cp .env.example .env
 
-# 3. Générer la clé d'application
-php artisan key:generate
+=== tests rules ===
 
-# 4. Créer la base de données SQLite (pour certains environnements)
-touch database/database.sqlite
+## Test Enforcement
 
-# 5. Exécuter les migrations
-php artisan migrate
+- Every change must be programmatically tested. Write a new test or update an existing test, then run the affected tests to make sure they pass.
+- Run the minimum number of tests needed to ensure code quality and speed. Use `php artisan test` with a specific filename or filter.
 
-# 6. Installer les dépendances Node.js
-npm install
-```
 
-### Développement
+=== laravel/core rules ===
 
-```bash
-# Lancer le serveur de développement Vite (hot reload)
-npm run dev
+## Do Things the Laravel Way
 
-# En parallèle, lancer le serveur Laravel
-php artisan serve
+- Use `php artisan make:` commands to create new files (i.e. migrations, controllers, models, etc.). You can list available Artisan commands using the `list-artisan-commands` tool.
+- If you're creating a generic PHP class, use `php artisan make:class`.
+- Pass `--no-interaction` to all Artisan commands to ensure they work without user input. You should also pass the correct `--options` to ensure correct behavior.
 
-# Ou avec Sail (Docker)
-./vendor/bin/sail up
-```
+### Database
+- Always use proper Eloquent relationship methods with return type hints. Prefer relationship methods over raw queries or manual joins.
+- Use Eloquent models and relationships before suggesting raw database queries
+- Avoid `DB::`; prefer `Model::query()`. Generate code that leverages Laravel's ORM capabilities rather than bypassing them.
+- Generate code that prevents N+1 query problems by using eager loading.
+- Use Laravel's query builder for very complex database operations.
 
-### Build de production
+### Model Creation
+- When creating new models, create useful factories and seeders for them too. Ask the user if they need any other things, using `list-artisan-commands` to check the available options to `php artisan make:model`.
 
-```bash
-# Compiler et optimiser les assets
-npm run build
-```
+### APIs & Eloquent Resources
+- For APIs, default to using Eloquent API Resources and API versioning unless existing API routes do not, then you should follow existing application convention.
 
-### Base de données
+### Controllers & Validation
+- Always create Form Request classes for validation rather than inline validation in controllers. Include both validation rules and custom error messages.
+- Check sibling Form Requests to see if the application uses array or string based validation rules.
 
-```bash
-# Exécuter les migrations
-php artisan migrate
+### Queues
+- Use queued jobs for time-consuming operations with the `ShouldQueue` interface.
 
-# Exécuter les migrations avec seeders
-php artisan migrate --seed
+### Authentication & Authorization
+- Use Laravel's built-in authentication and authorization features (gates, policies, Sanctum, etc.).
 
-# Réinitialiser la base de données (drop + migrate + seed)
-php artisan migrate:fresh --seed
-
-# Seeder spécifique
-php artisan db:seed --class=BookSeeder
-```
-
-### Cache et optimisation (production)
-
-```bash
-# Optimiser l'application
-php artisan optimize
-
-# Vider les caches
-php artisan cache:clear
-php artisan config:clear
-php artisan route:clear
-php artisan view:clear
-```
-
----
-
-## Tests
-
-Le projet utilise **PHPUnit** pour les tests.
+### URL Generation
+- When generating links to other pages, prefer named routes and the `route()` function.
 
 ### Configuration
+- Use environment variables only in configuration files - never use the `env()` function directly outside of config files. Always use `config('app.name')`, not `env('APP_NAME')`.
 
-- Fichier de configuration : `phpunit.xml`
-- Tests fonctionnels dans : `tests/Feature/`
-- Tests unitaires dans : `tests/Unit/`
+### Testing
+- When creating models for tests, use the factories for the models. Check if the factory has custom states that can be used before manually setting up the model.
+- Faker: Use methods such as `$this->faker->word()` or `fake()->randomDigit()`. Follow existing conventions whether to use `$this->faker` or `fake()`.
+- When creating tests, make use of `php artisan make:test [options] {name}` to create a feature test, and pass `--unit` to create a unit test. Most tests should be feature tests.
 
-### Exécuter les tests
+### Vite Error
+- If you receive an "Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest" error, you can run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
 
-```bash
-# Tous les tests
-php artisan test
 
-# Ou avec PHPUnit directement
-./vendor/bin/phpunit
+=== laravel/v11 rules ===
 
-# Tests d'une suite spécifique
-./vendor/bin/phpunit --testsuite Unit
-./vendor/bin/phpunit --testsuite Feature
+## Laravel 11
 
-# Test spécifique
-./vendor/bin/phpunit tests/Feature/Auth/AuthenticationTest.php
+- Use the `search-docs` tool to get version specific documentation.
+- Laravel 11 brought a new streamlined file structure which this project now uses.
 
-# Avec couverture de code (si Xdebug activé)
-./vendor/bin/phpunit --coverage-html coverage
-```
+### Laravel 11 Structure
+- No middleware files in `app/Http/Middleware/`.
+- `bootstrap/app.php` is the file to register middleware, exceptions, and routing files.
+- `bootstrap/providers.php` contains application specific service providers.
+- **No app\Console\Kernel.php** - use `bootstrap/app.php` or `routes/console.php` for console configuration.
+- **Commands auto-register** - files in `app/Console/Commands/` are automatically available and do not require manual registration.
 
-### Structure des tests existants
+### Database
+- When modifying a column, the migration must include all of the attributes that were previously defined on the column. Otherwise, they will be dropped and lost.
+- Laravel 11 allows limiting eagerly loaded records natively, without external packages: `$query->latest()->limit(10);`.
 
-- `tests/Feature/Auth/` : Tests d'authentification (login, register, reset password, email verification)
-- `tests/Feature/ProfileTest.php` : Tests de gestion de profil
+### Models
+- Casts can and likely should be set in a `casts()` method on a model rather than the `$casts` property. Follow existing conventions from other models.
 
----
+### New Artisan Commands
+- List Artisan commands using Boost's MCP tool, if available. New commands available in Laravel 11:
+    - `php artisan make:enum`
+    - `php artisan make:class `
+    - `php artisan make:interface `
 
-## Conventions de code
 
-### PHP
+=== livewire/core rules ===
 
-- **PSR-12** : Le projet utilise `laravel/pint` pour le formatage
-- **Namespaces** : `App\` pour le code applicatif, `Database\` pour factories/seeders
-- **Enumérations** : Utiliser des enums PHP 8.2 dans `app/Enums/`
-- **Modèles** : Utiliser les accessors/mutators et les casts pour la transformation de données
+## Livewire Core
+- Use the `search-docs` tool to find exact version specific documentation for how to write Livewire & Livewire tests.
+- Use the `php artisan make:livewire [Posts\CreatePost]` artisan command to create new components
+- State should live on the server, with the UI reflecting it.
+- All Livewire requests hit the Laravel backend, they're like regular HTTP requests. Always validate form data, and run authorization checks in Livewire actions.
 
-### Formatage automatique
+## Livewire Best Practices
+- Livewire components require a single root element.
+- Use `wire:loading` and `wire:dirty` for delightful loading states.
+- Add `wire:key` in loops:
 
-```bash
-# Vérifier le style de code
-./vendor/bin/pint --test
+    ```blade
+    @foreach ($items as $item)
+        <div wire:key="item-{{ $item->id }}">
+            {{ $item->name }}
+        </div>
+    @endforeach
+    ```
 
-# Corriger automatiquement
-./vendor/bin/pint
-```
+- Prefer lifecycle hooks like `mount()`, `updatedFoo()` for initialization and reactive side effects:
 
-### Blade / HTML
+<code-snippet name="Lifecycle hook examples" lang="php">
+    public function mount(User $user) { $this->user = $user; }
+    public function updatedSearch() { $this->resetPage(); }
+</code-snippet>
 
-- Utiliser les composants Blade réutilisables dans `resources/views/components/`
-- Les layouts principaux sont dans `resources/views/layouts/`
-- Les vues Livewire sont dans `resources/views/livewire/`
 
-### JavaScript
+## Testing Livewire
 
-- ES6+ avec modules
-- IIFE (Immediately Invoked Function Expressions) pour éviter la pollution globale
-- Utiliser `data-*` attributes pour la communication JS/PHP
+<code-snippet name="Example Livewire component test" lang="php">
+    Livewire::test(Counter::class)
+        ->assertSet('count', 0)
+        ->call('increment')
+        ->assertSet('count', 1)
+        ->assertSee(1)
+        ->assertStatus(200);
+</code-snippet>
 
-### CSS / Tailwind
 
-- Utiliser les classes utilitaires Tailwind
-- Configuration personnalisée dans `tailwind.config.js` :
-  - Police : Outfit (variable font)
-  - Breakpoints personnalisés : `lg: 1216px`, `pc: 1270px`
-- Les styles spécifiques sont dans `resources/css/app.css`
+    <code-snippet name="Testing a Livewire component exists within a page" lang="php">
+        $this->get('/posts/create')
+        ->assertSeeLivewire(CreatePost::class);
+    </code-snippet>
 
----
 
-## Architecture et patterns
+=== livewire/v3 rules ===
 
-### Organisation du code métier
+## Livewire 3
 
-1. **Contrôleurs** : Gèrent la logique HTTP, délèguent au services
-2. **Services** : Contiennent la logique métier réutilisable (`app/Services/`)
-3. **Modèles** : Définissent les relations et les règles de données
-4. **Livewire** : Composants réactifs pour l'interactivité sans rechargement
-5. **Jobs** : Traitements asynchrones (emails, etc.)
+### Key Changes From Livewire 2
+- These things changed in Livewire 2, but may not have been updated in this application. Verify this application's setup to ensure you conform with application conventions.
+    - Use `wire:model.live` for real-time updates, `wire:model` is now deferred by default.
+    - Components now use the `App\Livewire` namespace (not `App\Http\Livewire`).
+    - Use `$this->dispatch()` to dispatch events (not `emit` or `dispatchBrowserEvent`).
+    - Use the `components.layouts.app` view as the typical layout path (not `layouts.app`).
 
-### Points d'attention spécifiques
+### New Directives
+- `wire:show`, `wire:transition`, `wire:cloak`, `wire:offline`, `wire:target` are available for use. Use the documentation to find usage examples.
 
-#### Système de panier (`CartService`)
+### Alpine
+- Alpine is now included with Livewire, don't manually include Alpine.js.
+- Plugins included with Alpine: persist, intersect, collapse, and focus.
 
-- Stockage en session
-- Supporte deux types d'articles :
-  - **Physique** : Emprunt avec durée (minimum 3 jours), tarification journalière
-  - **Numérique** : Achat définitif (DRM ou NoDRM)
-- Remises automatiques : 10% à 14 jours, 25% à 30 jours
-- Frais de transaction selon mode de paiement
+### Lifecycle Hooks
+- You can listen for `livewire:init` to hook into Livewire initialization, and `fail.status === 419` for the page expiring:
 
-#### Lecteur de livres (`reader.js`)
+<code-snippet name="livewire:load example" lang="js">
+document.addEventListener('livewire:init', function () {
+    Livewire.hook('request', ({ fail }) => {
+        if (fail && fail.status === 419) {
+            alert('Your session expired');
+        }
+    });
 
-- Support PDF via `pdfjs-dist` (rendu canvas + text layer)
-- Support EPUB via `epubjs` (rendu dans un iframe stylisé)
-- Fonctionnalités :
-  - Navigation page par page ou mode continu
-  - Zoom (0.35x à 4x)
-  - Plein écran
-  - Pan avec la touche Espace
-  - Suivi de progression automatique
-  - Watermark utilisateur
-- URLs signées pour la sécurité des fichiers
+    Livewire.hook('message.failed', (message, component) => {
+        console.error(message);
+    });
+});
+</code-snippet>
 
-#### Authentification
 
-- Laravel Breeze comme base
-- Onboarding spécifique selon le rôle (Étudiant / Professeur)
-- Reset password par code à 6 chiffres (pas uniquement par lien)
-- Vérification d'email obligatoire (`MustVerifyEmail`)
+=== pint/core rules ===
 
-### Routes importantes
+## Laravel Pint Code Formatter
 
-| Route | Description |
-|-------|-------------|
-| `/` | Page d'accueil (Livewire Accueil) |
-| `/catalogue` | Catalogue public avec filtres |
-| `/livre/{id}-{slug}` | Détail d'un livre |
-| `/livre/{id}/lire` | Lecteur intégré |
-| `/panier` | Page panier |
-| `/mes-prets` | Liste des emprunts (authentifié) |
-| `/dashboard` | Tableau de bord utilisateur |
-| `/auth/google` | Connexion OAuth Google |
+- You must run `vendor/bin/pint --dirty` before finalizing changes to ensure your code matches the project's expected style.
+- Do not run `vendor/bin/pint --test`, simply run `vendor/bin/pint` to fix any formatting issues.
 
----
 
-## Considérations de sécurité
+=== phpunit/core rules ===
 
-1. **URLs signées** : Les routes `/livre/{id}/stream` et `/download` utilisent `middleware('signed')` pour sécuriser l'accès aux fichiers
-2. **CSRF** : Toutes les requêtes POST/DELETE incluent le token CSRF
-3. **Protection lecteur** :
-   - Désactivation du clic droit
-   - Blocage des raccourcis Ctrl+S et Ctrl+P
-   - Watermark avec le nom de l'utilisateur
-4. **Rate limiting** : Appliqué sur les routes de reset password (`throttle`)
-5. **XSS** : Échappement automatique par Blade (`{{ }}`)
+## PHPUnit Core
 
----
+- This application uses PHPUnit for testing. All tests must be written as PHPUnit classes. Use `php artisan make:test --phpunit {name}` to create a new test.
+- If you see a test using "Pest", convert it to PHPUnit.
+- Every time a test has been updated, run that singular test.
+- When the tests relating to your feature are passing, ask the user if they would like to also run the entire test suite to make sure everything is still passing.
+- Tests should test all of the happy paths, failure paths, and weird paths.
+- You must not remove any tests or test files from the tests directory without approval. These are not temporary or helper files, these are core to the application.
 
-## Déploiement
+### Running Tests
+- Run the minimal number of tests, using an appropriate filter, before finalizing.
+- To run all tests: `php artisan test`.
+- To run all tests in a file: `php artisan test tests/Feature/ExampleTest.php`.
+- To filter on a particular test name: `php artisan test --filter=testName` (recommended after making a change to a related file).
 
-### Prérequis serveur
 
-- PHP 8.2+
-- Extensions PHP : mbstring, xml, ctype, json, tokenizer, openssl, pdo_mysql, bcmath
-- MySQL 8.0+ ou MariaDB 10.6+
-- Node.js 18+ (pour le build des assets)
+=== tailwindcss/core rules ===
 
-### Checklist de déploiement
+## Tailwind Core
 
-1. Configurer les variables d'environnement (`.env`)
-2. Installer les dépendances : `composer install --optimize-autoloader --no-dev`
-3. Générer la clé : `php artisan key:generate`
-4. Optimiser : `php artisan optimize`
-5. Exécuter les migrations : `php artisan migrate --force`
-6. Build des assets : `npm ci && npm run build`
-7. Configurer le serveur web (Apache/Nginx) pour pointer vers `public/`
-8. Configurer les permissions sur `storage/` et `bootstrap/cache/`
-9. Configurer le supervisor pour les queues (si nécessaire)
+- Use Tailwind CSS classes to style HTML, check and use existing tailwind conventions within the project before writing your own.
+- Offer to extract repeated patterns into components that match the project's conventions (i.e. Blade, JSX, Vue, etc..)
+- Think through class placement, order, priority, and defaults - remove redundant classes, add classes to parent or child carefully to limit repetition, group elements logically
+- You can use the `search-docs` tool to get exact examples from the official documentation when needed.
 
----
+### Spacing
+- When listing items, use gap utilities for spacing, don't use margins.
 
-## Localisation
+    <code-snippet name="Valid Flex Gap Spacing Example" lang="html">
+        <div class="flex gap-8">
+            <div>Superior</div>
+            <div>Michigan</div>
+            <div>Erie</div>
+        </div>
+    </code-snippet>
 
-- Langue par défaut : **français** (`APP_LOCALE=fr`)
-- Fichiers de traduction : `lang/fr.json`
-- Faker configuré pour `fr_FR`
 
----
+### Dark Mode
+- If existing pages and components support dark mode, new pages and components must support dark mode in a similar way, typically using `dark:`.
 
-## Notes de développement
 
-### Livewire et navigation SPA
+=== tailwindcss/v3 rules ===
 
-Le projet utilise `wire:navigate` pour une navigation fluide sans rechargement. La barre de progression personnalisée est gérée dans `app.js`.
+## Tailwind 3
 
-### Queues et Jobs
-
-Les emails sont envoyés via des jobs en queue (`QUEUE_CONNECTION=database`). Pour le développement local, utiliser :
-
-```bash
-# Traiter les jobs en temps réel
-php artisan queue:work
-
-# Ou pour un seul job
-php artisan queue:work --once
-```
-
-### Mailpit (développement)
-
-- SMTP : `127.0.0.1:1025`
-- Interface web : http://localhost:8025
-- Tous les emails envoyés en local sont interceptés par Mailpit
-
----
-
-## Contact et informations
-
-Projet étudiant — usage personnel et pédagogique.
+- Always use Tailwind CSS v3 - verify you're using only classes supported by this version.
+</laravel-boost-guidelines>
