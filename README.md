@@ -122,7 +122,7 @@ Panneau Filament (`/admin`) pour gérer :
 ### 1. Cloner et installer les dépendances
 
 ```bash
-git clone <votre-repo> librigo && cd librigo
+git clone https://github.com/ZeyTails/LibriGo librigo && cd librigo
 composer install
 npm install
 ```
